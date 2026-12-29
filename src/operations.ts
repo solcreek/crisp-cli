@@ -14,6 +14,7 @@ import {
 } from "./config.js"
 import { UsageError } from "./errors.js"
 import { usage } from "./help.js"
+import { readMessage } from "./message-input.js"
 import { writeOut } from "./output.js"
 import { listen, parseEvents } from "./rtm.js"
 import { RTM_EVENTS, RTM_REFERENCE_CHECKED, RTM_REFERENCE_URL } from "./rtm-events.js"
@@ -75,12 +76,7 @@ export async function messagesList(io: IO, sessionRaw?: string): Promise<number>
 export async function replyCommand(io: IO, sessionRaw?: string): Promise<number> {
   if (!io.flags.dryRun) assertWritable(io)
   const session = requireArg(sessionRaw, usage.reply)
-  const hasText = io.flags.text !== undefined
-  const hasNote = io.flags.note !== undefined
-  if (hasText === hasNote) throw new UsageError(`usage: ${usage.reply}`)
-  const content = hasText ? io.flags.text! : io.flags.note!
-  if (!content.trim()) throw new UsageError(`usage: ${usage.reply}`)
-  const kind = hasText ? "text" : "note"
+  const { kind, content } = await readMessage(io)
   const client = clientFrom(io)
   const result = io.flags.dryRun
     ? { dry_run: true, ...client.operatorMessageRequest(session, kind, content) }

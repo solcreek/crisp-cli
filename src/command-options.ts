@@ -13,6 +13,8 @@ export const OPTIONS = [
   ["--search-type <type>", "Search type: text or segment"],
   ["--text <message>", "Send an operator message"],
   ["--note <note>", "Send a private note"],
+  ["--text-file <path>", "Read the operator message from a file (- for stdin)"],
+  ["--note-file <path>", "Read the private note from a file (- for stdin)"],
   ["--dry-run", "Print the request without sending it"],
   ["--user <id>", "Operator ID"],
   ["--unassign", "Remove the assigned operator"],

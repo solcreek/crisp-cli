@@ -6,7 +6,8 @@ export const usage = {
   conversationsSearch:
     "crispctl conversations search <query> [--page <n>] [--search-type text|segment]",
   messagesList: "crispctl messages list <session>",
-  reply: "crispctl reply <session> (--text <message> | --note <note>) [--dry-run]",
+  reply:
+    "crispctl reply <session> (--text <message> | --note <note> | --text-file <path> | --note-file <path>) [--dry-run]",
   resolve: "crispctl resolve <session>",
   reopen: "crispctl reopen <session>",
   assign: "crispctl assign <session> (--user <id> | --unassign)",
@@ -68,6 +69,8 @@ search_type is text (default) or segment.
   reply: `POST /v1/website/{website_id}/conversation/{session}/message
 --text sends {"type":"text","from":"operator","origin":"chat","content":"..."}
 --note sends {"type":"note","from":"operator","origin":"chat","content":"..."}
+--text-file and --note-file read the content from a UTF-8 file, or from stdin with "-".
+Trailing newlines are dropped. serve --stdio does not support them.
 --dry-run prints {"dry_run":true,"method","path","body"} and makes no network request.
 It needs a complete profile, does not check that the session exists, and works with --read-only.
 `,

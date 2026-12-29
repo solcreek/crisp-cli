@@ -7,6 +7,11 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Read a reply or private note from a file or stdin with `reply --text-file` and
+  `--note-file`, keeping message content out of shell history and process lists.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added
