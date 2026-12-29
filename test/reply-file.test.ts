@@ -149,3 +149,10 @@ test("cancelling while stdin is open sends nothing", { timeout: 5_000 }, async (
   assert.notEqual(result.code, 0)
   assert.equal(result.calls.length, 0)
 })
+
+test("a long run of newlines inside a message does not block", { timeout: 5_000 }, async () => {
+  const content = `a${"\n".repeat(200_000)}b\r`
+  const result = await reply(["--text-file", "FILE", "--dry-run"], { file: `${content}\n\r\n` })
+  assert.equal(result.code, 0, result.err)
+  assert.equal(JSON.parse(result.out).body.content, content.slice(0, -1))
+})

@@ -41,5 +41,11 @@ async function readContent(io: IO, path: string, flag: string): Promise<string> 
   } catch {
     throw new UsageError(`${flag} must be valid UTF-8`)
   }
-  return content.replace(/(\r?\n)+$/, "")
+  return dropTrailingNewlines(content)
+}
+
+function dropTrailingNewlines(content: string): string {
+  let end = content.length
+  while (content[end - 1] === "\n") end -= content[end - 2] === "\r" ? 2 : 1
+  return content.slice(0, end)
 }
