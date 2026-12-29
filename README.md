@@ -83,7 +83,7 @@ crispctl auth set|show
 crispctl conversations list|get|search
 crispctl conversations pages <session> [--page n]
 crispctl messages list <session>
-crispctl reply <session> --text "..." | --note "..."
+crispctl reply <session> --text "..." | --note "..." [--dry-run]
 crispctl resolve|reopen <session>
 crispctl assign <session> --user <id> | --unassign
 crispctl segments <session> --set a,b
@@ -137,6 +137,15 @@ with `listen`; it is not in the default event set. Both APIs require
 supplies new events; the commands do not merge or deduplicate them. RTM does not
 replay events missed while disconnected, so refresh history through REST when needed.
 
+### Preview a reply
+
+```bash
+crispctl reply session_... --text "Hello" --dry-run --json
+# {"dry_run":true,"method":"POST","path":"/v1/website/.../conversation/session_.../message","body":{"type":"text","from":"operator","origin":"chat","content":"Hello"}}
+```
+
+`reply --dry-run` validates the arguments and profile, prints the request, and exits without any network access. It does not check that the session exists or that the token can write. Nothing is saved: run the command again without `--dry-run` to send it. Because it writes nothing, it also works in read-only mode.
+
 ### Read-only mode
 
 ```bash
@@ -144,7 +153,7 @@ crispctl --read-only conversations list --json
 CRISPCTL_READ_ONLY=1 crispctl listen --json
 ```
 
-`--read-only` or `CRISPCTL_READ_ONLY=1` rejects every write operation before it runs, including `reply` (text and notes), `resolve`, `reopen`, `assign`, `segments`, `read` (which marks messages read), and local `auth set`. The HTTP request layer also rejects all methods except GET and HEAD, so bypassing command dispatch cannot send a write through a read-only client. Existing commands retain their normal behavior when read-only mode is absent.
+`--read-only` or `CRISPCTL_READ_ONLY=1` rejects every write operation before it runs, including `reply` (text and notes, except with `--dry-run`), `resolve`, `reopen`, `assign`, `segments`, `read` (which marks messages read), and local `auth set`. The HTTP request layer also rejects all methods except GET and HEAD, so bypassing command dispatch cannot send a write through a read-only client. Existing commands retain their normal behavior when read-only mode is absent.
 
 ### `listen`
 

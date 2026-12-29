@@ -25,7 +25,9 @@ export class CrispClient {
 
   getConnectEndpoints(signal?: AbortSignal): Promise<unknown> {
     const path =
-      this.creds.tier === "website" ? this.site("/connect/endpoints") : "/plugin/connect/endpoints"
+      this.creds.tier === "website"
+        ? this.site("/connect/endpoints")
+        : "/v1/plugin/connect/endpoints"
     return this.request("GET", path, { signal })
   }
 
@@ -58,18 +60,17 @@ export class CrispClient {
   }
 
   sendOperatorMessage(sessionId: string, kind: "text" | "note", content: string): Promise<unknown> {
-    return this.request(
-      "POST",
-      this.site(`/conversation/${encodeURIComponent(sessionId)}/message`),
-      {
-        body: {
-          type: kind,
-          from: "operator",
-          origin: "chat",
-          content,
-        },
-      },
-    )
+    const { method, path, body } = this.operatorMessageRequest(sessionId, kind, content)
+    return this.request(method, path, { body })
+  }
+
+  // Shared by sending and --dry-run, so a preview cannot drift from the real request.
+  operatorMessageRequest(sessionId: string, kind: "text" | "note", content: string) {
+    return {
+      method: "POST",
+      path: this.site(`/conversation/${encodeURIComponent(sessionId)}/message`),
+      body: { type: kind, from: "operator", origin: "chat", content },
+    }
   }
 
   setState(sessionId: string, state: "resolved" | "unresolved"): Promise<unknown> {
@@ -137,7 +138,7 @@ export class CrispClient {
   }
 
   private site(suffix: string): string {
-    return `/website/${encodeURIComponent(this.creds.websiteId)}${suffix}`
+    return `/v1/website/${encodeURIComponent(this.creds.websiteId)}${suffix}`
   }
 
   private async request(
@@ -148,7 +149,7 @@ export class CrispClient {
     if (this.readOnly && method !== "GET" && method !== "HEAD") {
       throw new UsageError("read-only mode: write operations are disabled")
     }
-    const url = new URL(`/v1${path}`, CRISP_ORIGIN)
+    const url = new URL(path, CRISP_ORIGIN)
     for (const [key, value] of Object.entries(opts?.query ?? {})) {
       if (value !== undefined) {
         url.searchParams.append(key, value)

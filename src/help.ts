@@ -6,7 +6,7 @@ export const usage = {
   conversationsSearch:
     "crispctl conversations search <query> [--page <n>] [--search-type text|segment]",
   messagesList: "crispctl messages list <session>",
-  reply: "crispctl reply <session> (--text <message> | --note <note>)",
+  reply: "crispctl reply <session> (--text <message> | --note <note>) [--dry-run]",
   resolve: "crispctl resolve <session>",
   reopen: "crispctl reopen <session>",
   assign: "crispctl assign <session> (--user <id> | --unassign)",
@@ -68,6 +68,8 @@ search_type is text (default) or segment.
   reply: `POST /v1/website/{website_id}/conversation/{session}/message
 --text sends {"type":"text","from":"operator","origin":"chat","content":"..."}
 --note sends {"type":"note","from":"operator","origin":"chat","content":"..."}
+--dry-run prints {"dry_run":true,"method","path","body"} and makes no network request.
+It needs a complete profile, does not check that the session exists, and works with --read-only.
 `,
   resolve: `PATCH /v1/website/{website_id}/conversation/{session}/state
 Body: {"state":"resolved"}

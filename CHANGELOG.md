@@ -9,6 +9,9 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Preview a reply or private note with `reply --dry-run`, which prints the exact
+  request without network access and is permitted in read-only mode.
+
 - Ship a runnable, credential-free stdio client example with bounded handshake,
   requests, cancellation and shutdown, plus error/fallback integration guidance.
 

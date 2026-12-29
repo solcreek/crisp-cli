@@ -73,18 +73,19 @@ export async function messagesList(io: IO, sessionRaw?: string): Promise<number>
 }
 
 export async function replyCommand(io: IO, sessionRaw?: string): Promise<number> {
-  assertWritable(io)
+  if (!io.flags.dryRun) assertWritable(io)
   const session = requireArg(sessionRaw, usage.reply)
   const hasText = io.flags.text !== undefined
   const hasNote = io.flags.note !== undefined
   if (hasText === hasNote) throw new UsageError(`usage: ${usage.reply}`)
   const content = hasText ? io.flags.text! : io.flags.note!
   if (!content.trim()) throw new UsageError(`usage: ${usage.reply}`)
-  writeOut(
-    io.stdout,
-    io.flags.json,
-    await clientFrom(io).sendOperatorMessage(session, hasText ? "text" : "note", content),
-  )
+  const kind = hasText ? "text" : "note"
+  const client = clientFrom(io)
+  const result = io.flags.dryRun
+    ? { dry_run: true, ...client.operatorMessageRequest(session, kind, content) }
+    : await client.sendOperatorMessage(session, kind, content)
+  writeOut(io.stdout, io.flags.json, result)
   return 0
 }
 
