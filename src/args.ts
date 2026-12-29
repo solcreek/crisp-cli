@@ -9,6 +9,7 @@ export type Flags = {
   readOnly: boolean
   unassign: boolean
   stdio?: boolean
+  dryRun?: boolean
   profile?: string
   website?: string
   websiteId?: string

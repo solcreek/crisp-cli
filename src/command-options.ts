@@ -13,6 +13,7 @@ export const OPTIONS = [
   ["--search-type <type>", "Search type: text or segment"],
   ["--text <message>", "Send an operator message"],
   ["--note <note>", "Send a private note"],
+  ["--dry-run", "Print the request without sending it"],
   ["--user <id>", "Operator ID"],
   ["--unassign", "Remove the assigned operator"],
   ["--set <a,b>", "Replace segments (empty value clears them)"],
