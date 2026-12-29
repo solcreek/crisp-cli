@@ -1,3 +1,4 @@
+import type { Readable } from "node:stream"
 import type { Dispatcher } from "undici"
 import { type Flags } from "./args.js"
 import { createCommandTree, commandError } from "./command-tree.js"
@@ -18,6 +19,7 @@ export type RunOptions = {
   env?: NodeJS.ProcessEnv
   dispatcher?: Dispatcher
   signal?: AbortSignal
+  openStdin?: () => Readable
   socketFactory?: SocketFactory
 }
 

@@ -1,3 +1,4 @@
+import type { Readable } from "node:stream"
 import type { Dispatcher } from "undici"
 import type { Flags } from "./args.js"
 import type { RunLifecycle } from "./lifecycle.js"
@@ -13,6 +14,7 @@ export type IO = {
   env: NodeJS.ProcessEnv
   dispatcher?: Dispatcher
   signal?: AbortSignal
+  openStdin?: () => Readable
   socketFactory?: SocketFactory
   flags: Flags
   serve?: (flags: Flags) => Promise<number>

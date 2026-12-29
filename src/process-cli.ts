@@ -10,7 +10,7 @@ export async function runProcess(
   argv: string[],
   stdout: Writable,
   stderr: Writable,
-  options: Omit<RunOptions, "stdout" | "stderr" | "lifecycle" | "serve"> & {
+  options: Omit<RunOptions, "stdout" | "stderr" | "lifecycle" | "serve" | "openStdin"> & {
     drainTimeoutMs?: number
     stdin?: Readable
   } = {},
@@ -18,6 +18,7 @@ export async function runProcess(
   const lifecycle = new RunLifecycle(options.signal)
   const out = new OutputSink(stdout, lifecycle.cancel, "stdout")
   const err = new OutputSink(stderr, lifecycle.cancel, "stderr")
+  const openStdin = () => options.stdin ?? process.stdin
   try {
     lifecycle.handleSignals()
     let code = await run(argv, {
@@ -26,12 +27,13 @@ export async function runProcess(
       stderr: err.write,
       lifecycle,
       signal: lifecycle.signal,
+      openStdin,
       serve: async (flags) => {
         const { serve } = await import("./stdio.js")
         stdout.once("close", lifecycle.cancel)
         try {
           return await serve({
-            input: options.stdin ?? process.stdin,
+            input: openStdin(),
             write: out.write,
             flush: () => out.flush(lifecycle.signal, options.drainTimeoutMs),
             signal: lifecycle.signal,

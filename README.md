@@ -83,7 +83,7 @@ crispctl auth set|show
 crispctl conversations list|get|search
 crispctl conversations pages <session> [--page n]
 crispctl messages list <session>
-crispctl reply <session> --text "..." | --note "..." [--dry-run]
+crispctl reply <session> --text "..." | --note "..." | --text-file <path> | --note-file <path> [--dry-run]
 crispctl resolve|reopen <session>
 crispctl assign <session> --user <id> | --unassign
 crispctl segments <session> --set a,b
@@ -136,6 +136,15 @@ with `listen`; it is not in the default event set. Both APIs require
 `website:conversation:pages` read access. REST supplies recorded history and RTM
 supplies new events; the commands do not merge or deduplicate them. RTM does not
 replay events missed while disconnected, so refresh history through REST when needed.
+
+### Reply from a file or stdin
+
+```bash
+crispctl reply session_... --text-file reply.txt --dry-run --json
+crispctl reply session_... --note-file - --json < note.txt
+```
+
+`--text-file` and `--note-file` keep a long or private message out of shell history and the process list. Content must be UTF-8, and trailing newlines are dropped. `serve --stdio` rejects both, because its stdin carries the protocol.
 
 ### Preview a reply
 

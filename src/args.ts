@@ -19,6 +19,8 @@ export type Flags = {
   page?: string
   text?: string
   note?: string
+  textFile?: string
+  noteFile?: string
   user?: string
   set?: string
   searchType?: string

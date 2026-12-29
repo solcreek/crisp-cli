@@ -67,7 +67,7 @@ const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
   reply: {
     description: "Send an operator message or private note",
     argument: "<session>",
-    options: ["text", "note", "dry-run"],
+    options: ["text", "note", "text-file", "note-file", "dry-run"],
     run: operation("replyCommand"),
   },
   resolve: {
