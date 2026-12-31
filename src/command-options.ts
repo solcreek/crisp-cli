@@ -26,6 +26,7 @@ export const OPTIONS = [
   ["--description <text>", "Article description"],
   ["--content-file <path>", "Read Markdown content from a file (- for stdin)"],
   ["--if-revision <revision>", "Replace content only if it still has this revision"],
+  ["--to <path>", "New article path"],
   ["--events <a,b>", "RTM event names"],
   ["--session <id>", "Filter RTM events by session"],
   ["--count <n>", "Stop after N matching events"],

@@ -15,6 +15,10 @@ const WRITES: Record<string, { argv: string[]; stdin?: string }> = {
     argv: ["orders/refunds.md", ...EN, "--title", "New", "--content-file", "-"],
     stdin: "body",
   },
+  "articles publish": { argv: ["orders/delivery/shipping.md", ...EN] },
+  "articles unpublish": { argv: ["orders/refunds.md", ...EN] },
+  "articles move": { argv: ["orders/refunds.md", ...EN, "--to", "orders/delivery/moved.md"] },
+  "articles delete": { argv: ["orders/delivery/shipping.md", ...EN] },
 }
 
 async function argvFor(command: string): Promise<string[]> {

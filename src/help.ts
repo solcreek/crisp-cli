@@ -21,6 +21,10 @@ export const usage = {
     "crispctl articles create <path> --locale <code> --title <title> [--description <text>] [--content-file <path>] [--dry-run]",
   articlesUpdate:
     "crispctl articles update <path|url> --locale <code> [--title <title>] [--description <text>] [--content-file <path> --if-revision <revision>] [--dry-run]",
+  articlesPublish: "crispctl articles publish <path|url> --locale <code> [--dry-run]",
+  articlesUnpublish: "crispctl articles unpublish <path|url> --locale <code> [--dry-run]",
+  articlesMove: "crispctl articles move <path|url> --locale <code> --to <path> [--dry-run]",
+  articlesDelete: "crispctl articles delete <path|url> --locale <code> [--dry-run]",
   listen:
     "crispctl listen [--list-events] [--events <a,b>] [--session <id>] [--count <n>] [--timeout <seconds>]",
 } as const
@@ -140,6 +144,24 @@ Crisp has no conditional write, so an edit made during the command can still be 
 Crisp keeps no public history: previous_content in the output is the replaced body.
 --dry-run prints {"dry_run":true,"requests":[...]}. It may read from Crisp, never writes,
 and works with --read-only.
+`,
+  "articles publish": `PATCH /v1/website/{website_id}/helpdesk/tree/metadata/{locale}/articles/{path}
+Body: {"format":"articles","state":{"published":true}}
+Makes the article public at once, unless it is hidden. Crisp refuses empty articles.
+`,
+  "articles unpublish": `PATCH /v1/website/{website_id}/helpdesk/tree/metadata/{locale}/articles/{path}
+Body: {"format":"articles","state":{"published":false}}
+Turns the article back into a draft and takes its public page down.
+`,
+  "articles move": `PATCH /v1/website/{website_id}/helpdesk/tree/path/{locale}/articles/{path}
+Body: {"action":"move","path":{"to":"<path>"}}
+--to is the complete new path, including the file name, in an existing folder.
+The public URL of a published article may change: check it with articles get.
+`,
+  "articles delete": `DELETE /v1/website/{website_id}/helpdesk/tree/path/{locale}/articles/{path}
+Deletes one draft and prints its previous_title and previous_content. This cannot be undone.
+Published articles are refused: run articles unpublish first. Folders are always refused,
+because Crisp deletes them with everything inside.
 `,
   listen: `Streams message:send, message:received and session:set_state by default.
 --list-events lists the official event catalog, token tiers and scopes without connecting.

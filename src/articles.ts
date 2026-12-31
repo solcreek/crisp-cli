@@ -126,6 +126,53 @@ export async function articlesUpdate(io: IO, reference?: string): Promise<number
   return submitAll(io, client, steps, result)
 }
 
+export function articlesPublish(io: IO, reference?: string): Promise<number> {
+  return setPublished(io, true, reference)
+}
+
+export function articlesUnpublish(io: IO, reference?: string): Promise<number> {
+  return setPublished(io, false, reference)
+}
+
+async function setPublished(io: IO, published: boolean, reference?: string): Promise<number> {
+  if (!io.flags.dryRun) assertWritable(io)
+  const client = clientFrom(io)
+  const usageLine = published ? usage.articlesPublish : usage.articlesUnpublish
+  const { locale, path } = await locate(io, client, reference, usageLine)
+  const body = { format: "articles", state: { published } }
+  const request = client.articleRequest("PATCH", "metadata", locale, path, body)
+  return submitAll(io, client, [["set state", request]], { path, locale, published })
+}
+
+export async function articlesMove(io: IO, reference?: string): Promise<number> {
+  if (!io.flags.dryRun) assertWritable(io)
+  const to = articlePath(requireArg(io.flags.to, usage.articlesMove))
+  const client = clientFrom(io)
+  const { locale, path } = await locate(io, client, reference, usage.articlesMove)
+  await assertFolderExists(client, locale, to)
+  const body = { action: "move", path: { to } }
+  const request = client.articleRequest("PATCH", "path", locale, path, body)
+  return submitAll(io, client, [["move", request]], { path: to, locale, previous_path: path })
+}
+
+export async function articlesDelete(io: IO, reference?: string): Promise<number> {
+  if (!io.flags.dryRun) assertWritable(io)
+  const client = clientFrom(io)
+  const { locale, path } = await locate(io, client, reference, usage.articlesDelete)
+  // Crisp deletes folders recursively. Reading content first fails for anything but a file.
+  const previous_content = await readContent(client, locale, path)
+  const { title: previous_title, state } = await readMetadata(client, locale, path)
+  if (state?.published)
+    throw new CrispApiError(
+      409,
+      "article_published",
+      "article is published; run articles unpublish before deleting it",
+    )
+  const request = client.articleRequest("DELETE", "path", locale, path)
+  const result = { path, locale, deleted: true, previous_title, previous_content }
+  return submitAll(io, client, [["delete", request]], result)
+}
+
 type Step = [name: string, request: ApiRequest]
 
 async function submitAll(

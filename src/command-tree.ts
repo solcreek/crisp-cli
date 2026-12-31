@@ -138,6 +138,30 @@ const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
     options: ["locale", "title", "description", "content-file", "if-revision", "dry-run"],
     run: articleOperation("articlesUpdate"),
   },
+  "articles publish": {
+    description: "Publish an article",
+    argument: "<path|url>",
+    options: ["locale", "dry-run"],
+    run: articleOperation("articlesPublish"),
+  },
+  "articles unpublish": {
+    description: "Turn an article back into a draft",
+    argument: "<path|url>",
+    options: ["locale", "dry-run"],
+    run: articleOperation("articlesUnpublish"),
+  },
+  "articles move": {
+    description: "Move or rename an article",
+    argument: "<path|url>",
+    options: ["locale", "to", "dry-run"],
+    run: articleOperation("articlesMove"),
+  },
+  "articles delete": {
+    description: "Delete a draft article",
+    argument: "<path|url>",
+    options: ["locale", "dry-run"],
+    run: articleOperation("articlesDelete"),
+  },
   listen: {
     description: "Stream RTM events with automatic reconnection",
     options: ["events", "session", "count", "timeout", "list-events"],

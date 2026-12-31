@@ -36,6 +36,10 @@ const COMMANDS = [
   "articles get",
   "articles create",
   "articles update",
+  "articles publish",
+  "articles unpublish",
+  "articles move",
+  "articles delete",
   "listen",
 ]
 

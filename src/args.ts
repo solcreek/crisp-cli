@@ -31,6 +31,7 @@ export type Flags = {
   description?: string
   contentFile?: string
   ifRevision?: string
+  to?: string
   events?: string
   session?: string
   timeout?: string
