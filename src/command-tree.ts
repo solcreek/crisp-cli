@@ -120,6 +120,12 @@ const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
     options: ["locale", "search", "status"],
     run: articleOperation("articlesList"),
   },
+  "articles get": {
+    description: "Get one article with its content",
+    argument: "<path|url>",
+    options: ["locale"],
+    run: articleOperation("articlesGet"),
+  },
   listen: {
     description: "Stream RTM events with automatic reconnection",
     options: ["events", "session", "count", "timeout", "list-events"],

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { requireArg } from "./args.js"
 import type { CrispClient } from "./client.js"
 import type { IO } from "./context.js"
@@ -52,6 +53,90 @@ export async function articlesList(io: IO): Promise<number> {
     articles.filter((article) => status === undefined || article.status === status),
   )
   return 0
+}
+
+export async function articlesGet(io: IO, reference?: string): Promise<number> {
+  const client = clientFrom(io)
+  const { locale, path } = await locate(io, client, reference, usage.articlesGet)
+  const [content, metadata, page] = await Promise.all([
+    readContent(client, locale, path),
+    readMetadata(client, locale, path),
+    client.getArticle("page", locale, path),
+  ])
+  writeOut(io.stdout, io.flags.json, {
+    path,
+    title: metadata.title,
+    description: metadata.description ?? null,
+    status: statusOf(metadata.state),
+    featured: metadata.state?.featured === true,
+    image: metadata.image ?? null,
+    url: (page as { url?: string | null } | null)?.url ?? null,
+    updated_at: metadata.updated_at ?? null,
+    revision: revisionOf(content),
+    content,
+  })
+  return 0
+}
+
+type Location = { locale: string; path: string }
+
+async function locate(
+  io: IO,
+  client: CrispClient,
+  raw: string | undefined,
+  usageLine: string,
+): Promise<Location> {
+  const reference = requireArg(raw, usageLine)
+  const locale = requireArg(io.flags.locale, usageLine)
+  if (!/^https?:/i.test(reference)) return { locale, path: articlePath(reference) }
+  const wanted = pageKey(reference)
+  if (wanted === undefined) throw new UsageError("article URL is not valid")
+  for (const value of await client.listPublicArticles(locale)) {
+    const page = value as { url?: unknown; tree_path?: unknown } | null
+    if (typeof page?.url !== "string" || typeof page.tree_path !== "string") continue
+    if (pageKey(page.url) === wanted) return { locale, path: page.tree_path }
+  }
+  throw new CrispApiError(404, "not_found", `no public article in ${locale} has this URL`)
+}
+
+function pageKey(url: string): string | undefined {
+  if (!URL.canParse(url)) return undefined
+  const { host, pathname } = new URL(url)
+  return host + pathname.replace(/\/$/, "")
+}
+
+function articlePath(path: string): string {
+  if (!path.endsWith(".md"))
+    throw new UsageError("article path must end in .md, as shown by articles list")
+  return path
+}
+
+type Metadata = {
+  title: string
+  description?: string | null
+  image?: string | null
+  state?: State
+  updated_at?: number | null
+}
+
+async function readMetadata(client: CrispClient, locale: string, path: string): Promise<Metadata> {
+  const metadata = (await client.getArticle("metadata", locale, path)) as Metadata | null
+  if (typeof metadata?.title !== "string")
+    throw new CrispApiError(200, "invalid_json", "article metadata had no title")
+  return metadata
+}
+
+async function readContent(client: CrispClient, locale: string, path: string): Promise<string> {
+  const body = (await client.getArticle("content", locale, path)) as { content?: unknown } | null
+  if (typeof body?.content !== "string")
+    throw new CrispApiError(200, "invalid_json", "article content was not text")
+  return body.content
+}
+
+// Crisp keeps no usable edit marker: updated_at is null on migrated articles, has
+// one-second precision, and If-Match is ignored. The content itself is the version.
+function revisionOf(content: string): string {
+  return createHash("sha256").update(content).digest("hex").slice(0, 16)
 }
 
 async function walkArticles(client: CrispClient, locale: string): Promise<Article[]> {

@@ -16,6 +16,7 @@ export const usage = {
   peopleGet: "crispctl people get <id|email>",
   articlesList:
     "crispctl articles list --locale <code> [--search <title>] [--status visible|hidden|draft]",
+  articlesGet: "crispctl articles get <path|url> --locale <code>",
   listen:
     "crispctl listen [--list-events] [--events <a,b>] [--session <id>] [--count <n>] [--timeout <seconds>]",
 } as const
@@ -110,6 +111,12 @@ category holds the folder titles. updated_at is null until an article is edited.
 more articles fail, because Crisp truncates them without notice.
 --status filters the result: draft is unpublished, hidden is published but unlisted.
 Requires website:helpdesk:articles read access.
+`,
+  "articles get": `GET /v1/website/{website_id}/helpdesk/tree/{content,metadata,page}/{locale}/articles/{path}
+Returns the Markdown content with its title, status, public url and revision.
+The article is a tree path from articles list, such as category/section/name.md, or the
+public URL of a visible article, which is looked up in the locale's public pages.
+Pass revision to articles update --if-revision so concurrent edits are not overwritten.
 `,
   listen: `Streams message:send, message:received and session:set_state by default.
 --list-events lists the official event catalog, token tiers and scopes without connecting.

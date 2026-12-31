@@ -33,6 +33,7 @@ const COMMANDS = [
   "operators list",
   "helpdesk locales",
   "articles list",
+  "articles get",
   "listen",
 ]
 

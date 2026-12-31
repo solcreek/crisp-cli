@@ -13,6 +13,7 @@ export type ClientCredentials = {
   websiteId: string
 }
 
+export type ArticlePart = "path" | "content" | "metadata" | "page"
 type Query = Record<string, string | undefined>
 type RequestOptions = { query?: Query; body?: unknown; signal?: AbortSignal }
 
@@ -137,6 +138,22 @@ export class CrispClient {
     query: { sub_path?: string; search_title?: string } = {},
   ): Promise<unknown[]> {
     return this.listAll(this.site(`/helpdesk/tree/list/${segment(locale)}/articles`), query)
+  }
+
+  // Only published articles that are not hidden have a public page.
+  listPublicArticles(locale: string): Promise<unknown[]> {
+    return this.listAll(this.site(`/helpdesk/page/list/${segment(locale)}/articles`))
+  }
+
+  // async, so an invalid path rejects: a synchronous throw while other parts are being
+  // fetched in parallel would leave their rejections unhandled.
+  async getArticle(part: ArticlePart, locale: string, path: string): Promise<unknown> {
+    return this.request("GET", this.articlePath(part, locale, path))
+  }
+
+  private articlePath(part: ArticlePart, locale: string, path: string): string {
+    const segments = path.split("/").map(segment).join("/")
+    return this.site(`/helpdesk/tree/${part}/${segment(locale)}/articles/${segments}`)
   }
 
   private site(suffix: string): string {
