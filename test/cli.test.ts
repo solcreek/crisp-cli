@@ -46,6 +46,9 @@ const COMMANDS = [
   "articles unpublish",
   "articles move",
   "articles delete",
+  "articles alternates",
+  "articles link",
+  "articles unlink",
   "listen",
 ]
 

@@ -33,6 +33,11 @@ export const usage = {
   articlesUnpublish: "crispctl articles unpublish <path|url> --locale <code> [--dry-run]",
   articlesMove: "crispctl articles move <path|url> --locale <code> --to <path> [--dry-run]",
   articlesDelete: "crispctl articles delete <path|url> --locale <code> [--dry-run]",
+  articlesAlternates: "crispctl articles alternates <path|url> --locale <code>",
+  articlesLink:
+    "crispctl articles link <path|url> --locale <code> --to-locale <code> --to <path|url> [--dry-run]",
+  articlesUnlink:
+    "crispctl articles unlink <path|url> --locale <code> --to-locale <code> [--dry-run]",
   listen:
     "crispctl listen [--list-events] [--events <a,b>] [--session <id>] [--count <n>] [--timeout <seconds>]",
 } as const
@@ -211,6 +216,19 @@ Deletes one draft and prints its previous_title and previous_content. This canno
 If the request fails, the error holds both under recovery, since it may have taken effect.
 Published articles are refused: run articles unpublish first. Folders are always refused,
 because Crisp deletes them with everything inside.
+`,
+  "articles alternates": `GET /v1/website/{website_id}/helpdesk/tree/alternates/{locale}/articles/{path}
+Returns {path,locale,alternates}. alternates maps each linked locale to its article path.
+`,
+  "articles link": `PATCH /v1/website/{website_id}/helpdesk/tree/alternates/{locale}/articles/{path}
+Body: {"<to-locale>":"<path>"}
+Links two existing articles as versions of each other. Crisp keeps the link in both directions.
+--to is the other article's tree path, or its public URL.
+If either article is already linked to a different one, nothing is written.
+`,
+  "articles unlink": `PATCH /v1/website/{website_id}/helpdesk/tree/alternates/{locale}/articles/{path}
+Body: {"<to-locale>":null}
+Removes the link in both directions. Both articles stay as they are.
 `,
   listen: `Streams message:send, message:received and session:set_state by default.
 --list-events lists the official event catalog, token tiers and scopes without connecting.

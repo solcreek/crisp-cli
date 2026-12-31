@@ -26,6 +26,10 @@ export type HelpdeskSeed = {
   // Folder titles by path.
   folders?: Record<string, string>
   articles?: Record<string, Partial<Article>>
+  // The same help center in a second locale.
+  translations?: HelpdeskSeed & { locale: string }
+  // Linked article paths: from this locale to the second one.
+  links?: Record<string, string>
   pageSize?: number
 }
 
@@ -39,7 +43,16 @@ export function publicUrl(locale: string, path: string): string {
   return `${PUBLIC}/${locale}/article/${path.split("/").at(-1)!.replace(/\.md$/, "")}-1abc/`
 }
 
-export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
+type Fake = {
+  locale: string
+  articles: Map<string, Article>
+  folders: Map<string, Folder>
+  links: Map<string, Record<string, string>>
+  handle: (method: string, url: string, body?: unknown) => MockResponse
+  respond: (call: Captured) => MockResponse
+}
+
+export function fakeHelpdesk(seed: HelpdeskSeed = {}): Fake {
   const locale = seed.locale ?? "en"
   const pageSize = seed.pageSize ?? 100
   const folders = new Map<string, Folder>()
@@ -48,6 +61,19 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
   const articles = new Map<string, Article>()
   for (const [path, article] of Object.entries(seed.articles ?? {}))
     articles.set(path, { ...blank(locale, path), title: path, ...article })
+
+  const other: Fake | undefined = seed.translations && fakeHelpdesk(seed.translations)
+  const links = new Map<string, Record<string, string>>()
+  const link = (from: string, path: string, to: string, target: string | null) => {
+    const entry = { ...links.get(`${from}/${path}`) }
+    if (target === null) delete entry[to]
+    else entry[to] = target
+    links.set(`${from}/${path}`, entry)
+  }
+  for (const [path, target] of Object.entries(seed.links ?? {})) {
+    link(locale, path, other!.locale, target)
+    link(other!.locale, target, locale, path)
+  }
 
   const isPublic = ({ state }: Article) => state.published === true && !state.hidden
   const slugOf = (path: string) => path.split("/").at(-1)!
@@ -118,8 +144,10 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
     const [area = "", kind = "", ...rest] = route.split("/").map(decodeURIComponent)
     if (area === "locales")
       return paged([{ locale_id: "locale-1", locale, url: `${PUBLIC}/${locale}/` }], Number(kind))
-    if (rest[0] !== locale || rest[1] !== "articles") return fail(404, "locale_not_found")
     const path = rest.slice(2).join("/")
+    if (kind === "alternates") return handleAlternates(method, rest[0]!, path, body)
+    if (other && rest[0] === other.locale) return other.handle(method, url, body)
+    if (rest[0] !== locale || rest[1] !== "articles") return fail(404, "locale_not_found")
     if (kind === "list" && area === "tree")
       return paged(
         list(searchParams.get("sub_path") ?? "", searchParams.get("search_title") ?? undefined),
@@ -190,6 +218,27 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
     return ok(200, "updated", {})
   }
 
+  // Source: read-only survey for GET, API reference for PATCH.
+  function handleAlternates(
+    method: string,
+    from: string,
+    path: string,
+    body: unknown,
+  ): MockResponse {
+    const exists = (code: string, entry: string) =>
+      code === locale ? articles.has(entry) : code === other?.locale && other.articles.has(entry)
+    if (![locale, other?.locale].includes(from)) return fail(404, "locale_not_found")
+    if (!exists(from, path)) return fail(404, "tree_path_not_found")
+    const current = links.get(`${from}/${path}`) ?? {}
+    if (method === "GET") return ok(200, "listed", current)
+    for (const [to, target] of Object.entries(body as Record<string, string | null>)) {
+      if (target !== null && !exists(to, target)) return fail(404, "tree_path_not_found")
+      link(from, path, to, target)
+      link(to, target ?? current[to]!, from, target === null ? null : path)
+    }
+    return ok(200, "updated", {})
+  }
+
   function handleFolder(
     method: string,
     kind: string,
@@ -242,8 +291,10 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
   }
 
   return {
+    locale,
     articles,
     folders,
+    links,
     handle,
     respond: (call: Captured) => handle(call.method, call.path, call.body ?? undefined),
   }

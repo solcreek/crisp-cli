@@ -26,6 +26,14 @@ export const SEED: HelpdeskSeed = {
     },
     "orders/delivery/shipping.md": { title: "Shipping", content: "Draft body", updated_at: 1000 },
   },
+  translations: {
+    locale: "ja",
+    articles: {
+      "yokoso.md": { title: "Yokoso", state: { published: true } },
+      "henkin.md": { title: "Henkin", state: { published: true } },
+    },
+  },
+  links: { "welcome.md": "yokoso.md" },
 }
 
 export type Result = {

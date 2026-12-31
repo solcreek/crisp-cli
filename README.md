@@ -102,6 +102,9 @@ crispctl articles create <path> --locale <code> --title "..." [--description "..
 crispctl articles update <path|url> --locale <code> [--title "..."] [--description "..."] [--content-file <path> --if-revision <revision>]
 crispctl articles publish|unpublish|delete <path|url> --locale <code>
 crispctl articles move <path|url> --locale <code> --to <path>
+crispctl articles alternates <path|url> --locale <code>
+crispctl articles link <path|url> --locale <code> --to-locale <code> --to <path|url>
+crispctl articles unlink <path|url> --locale <code> --to-locale <code>
 crispctl listen
 ```
 
@@ -137,6 +140,8 @@ crispctl listen
 | `articles publish`, `articles unpublish`   | `PATCH .../tree/metadata/...` `{"format":"articles","state":{"published":true}}` or `false`                               |
 | `articles move --to <path>`                | `PATCH .../tree/path/...` `{"action":"move","path":{"to":"<path>"}}`                                                      |
 | `articles delete`                          | `DELETE .../tree/path/...`                                                                                                |
+| `articles alternates`                      | `GET .../helpdesk/tree/alternates/{locale}/articles/{path}`                                                               |
+| `articles link`, `articles unlink`         | `PATCH .../tree/alternates/...` `{"<locale>":"<path>"}` or `{"<locale>":null}`                                            |
 
 Requests send HTTP Basic auth (`identifier:key`) and `X-Crisp-Tier`. Stdout is the Crisp `data` payload.
 
@@ -250,6 +255,18 @@ Markdown to paste into an article. The type is read from the file's content.
 - `--dry-run` checks the file and prints the first request without any network access.
 
 Plugin tokens need `bucket:url` write access.
+
+#### Translations
+
+```bash
+crispctl articles link orders/refunds.md --locale en --to-locale fr --to commandes/remboursements.md --json
+crispctl articles alternates orders/refunds.md --locale en --json
+# {"path":"orders/refunds.md","locale":"en","alternates":{"fr":"commandes/remboursements.md"}}
+```
+
+`articles link` marks two existing articles as versions of each other. Crisp keeps the link
+in both directions, and `articles unlink` removes both. A link is never replaced: if either
+article is already linked to a different one, `link` fails and names it.
 
 #### Limits
 

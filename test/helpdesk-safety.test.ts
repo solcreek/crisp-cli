@@ -4,7 +4,13 @@ import { COMMAND_NOTES } from "../src/help.js"
 import { helpdeskRun } from "./articles-support.js"
 
 const EN = ["--locale", "en"]
-const READS = ["articles list", "articles get", "categories list", "categories get"]
+const READS = [
+  "articles list",
+  "articles get",
+  "articles alternates",
+  "categories list",
+  "categories get",
+]
 // Every article and category command that writes. The first test fails when one is missing here.
 const WRITES: Record<string, { argv: string[]; stdin?: string }> = {
   "articles create": {
@@ -19,6 +25,10 @@ const WRITES: Record<string, { argv: string[]; stdin?: string }> = {
   "articles unpublish": { argv: ["orders/refunds.md", ...EN] },
   "articles move": { argv: ["orders/refunds.md", ...EN, "--to", "orders/delivery/moved.md"] },
   "articles delete": { argv: ["orders/delivery/shipping.md", ...EN] },
+  "articles link": {
+    argv: ["orders/refunds.md", ...EN, "--to-locale", "ja", "--to", "henkin.md"],
+  },
+  "articles unlink": { argv: ["welcome.md", ...EN, "--to-locale", "ja"] },
   "categories create": { argv: ["orders/returns", ...EN, "--title", "Returns"] },
   "categories update": { argv: ["orders", ...EN, "--title", "Orders", "--description", "New"] },
   "categories delete": { argv: ["empty", ...EN] },

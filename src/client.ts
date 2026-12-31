@@ -14,7 +14,7 @@ export type ClientCredentials = {
   websiteId: string
 }
 
-export type ArticlePart = "path" | "content" | "metadata" | "page"
+export type ArticlePart = "path" | "content" | "metadata" | "page" | "alternates"
 export type ApiRequest = {
   method: "POST" | "PUT" | "PATCH" | "DELETE"
   path: string

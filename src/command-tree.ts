@@ -33,6 +33,12 @@ function categoryOperation(name: keyof typeof import("./categories.js")): Comman
   }
 }
 
+function alternateOperation(
+  name: keyof typeof import("./alternates.js"),
+): CommandDefinition["run"] {
+  return async (io, argument) => (await import("./alternates.js"))[name](io, argument)
+}
+
 const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
   serve: {
     description: "Run a persistent REST worker",
@@ -203,6 +209,24 @@ const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
     argument: "<path|url>",
     options: ["locale", "dry-run"],
     run: articleOperation("articlesDelete"),
+  },
+  "articles alternates": {
+    description: "List an article's versions in other locales",
+    argument: "<path|url>",
+    options: ["locale"],
+    run: alternateOperation("articlesAlternates"),
+  },
+  "articles link": {
+    description: "Link an article to its version in another locale",
+    argument: "<path|url>",
+    options: ["locale", "to-locale", "to", "dry-run"],
+    run: alternateOperation("articlesLink"),
+  },
+  "articles unlink": {
+    description: "Remove a link to another locale",
+    argument: "<path|url>",
+    options: ["locale", "to-locale", "dry-run"],
+    run: alternateOperation("articlesUnlink"),
   },
   listen: {
     description: "Stream RTM events with automatic reconnection",
