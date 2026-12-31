@@ -92,6 +92,10 @@ crispctl people get <id|email>
 crispctl operators list
 crispctl helpdesk locales
 crispctl helpdesk upload <image> [--dry-run]
+crispctl categories list --locale <code>
+crispctl categories get|delete <path> --locale <code>
+crispctl categories create <path> --locale <code> --title "..." [--description "..."] [--image <url>]
+crispctl categories update <path> --locale <code> [--title "..."] [--description "..."] [--image <url>]
 crispctl articles list --locale <code> [--search <title>] [--status visible|hidden|draft]
 crispctl articles get <path|url> --locale <code>
 crispctl articles create <path> --locale <code> --title "..." [--description "..."] [--content-file <path>]
@@ -121,6 +125,11 @@ crispctl listen
 | `operators list`                           | `GET /v1/website/{website_id}/operators/list`                                                                             |
 | `helpdesk locales`                         | `GET .../helpdesk/locales/{page}`, all pages                                                                              |
 | `helpdesk upload <image>`                  | `POST /v1/bucket/url/generate`, then `PUT` to the signed URL received over RTM                                            |
+| `categories list`                          | `GET .../helpdesk/tree/list/{locale}/articles/{page}`, once per folder                                                    |
+| `categories get`                           | `GET .../helpdesk/tree/metadata/{locale}/articles/{path}`                                                                 |
+| `categories create`                        | `POST .../tree/path/...` `{}`, then `PATCH .../tree/metadata/...`                                                         |
+| `categories update`                        | `PATCH .../tree/metadata/...` `{"format":"categories","title":"..."}`                                                     |
+| `categories delete`                        | `DELETE .../tree/path/...`                                                                                                |
 | `articles list`                            | `GET .../helpdesk/tree/list/{locale}/articles/{page}`, once per folder, or once with `?search_title`                      |
 | `articles get`                             | `GET .../helpdesk/tree/{content,metadata,page}/{locale}/articles/{path}`                                                  |
 | `articles create`                          | `POST .../tree/path/...` `{}`, then `PATCH .../tree/metadata/...` and `PUT .../tree/content/...`                          |
@@ -203,6 +212,24 @@ except `create`. `--locale` is always required; `helpdesk locales` lists the cho
 - `--dry-run` prints `{"dry_run":true,"requests":[...]}` for any of these writes. It may
   read from Crisp to resolve and check the article, never writes, and works in read-only mode.
 
+#### Categories
+
+```bash
+crispctl categories create orders --locale en --title "Orders" --description "Payment and delivery" --json
+crispctl categories create orders/returns --locale en --title "Returns" --json
+crispctl articles create orders/returns/refund-policy.md --locale en --title "Refund policy" --json
+```
+
+A category is a top-level folder such as `orders`. A section is a folder inside one, such
+as `orders/returns`. The same `categories` commands manage both.
+
+- **`delete` only accepts an empty category or section.** Crisp deletes a folder with
+  everything inside, so one that holds any article, draft or section is refused. Crisp has
+  no conditional delete: an article added while the command runs is deleted with it.
+- `update` changes the public help center at once. Sections only have a title.
+- `--image` takes a public URL, such as one printed by `helpdesk upload`.
+- Moving and reordering categories, and their color and icon, are not supported yet.
+
 #### Images
 
 ```bash
@@ -225,7 +252,7 @@ Plugin tokens need `bucket:url` write access.
 
 Content is Markdown and is sent unchanged except for trailing newlines. Plugin tokens
 need the `website:helpdesk:articles` scope, and `website:helpdesk:locales` for
-`helpdesk locales`. Categories and `serve --stdio` are not supported yet.
+`helpdesk locales`. `serve --stdio` does not support these commands yet.
 
 ### Read-only mode
 
@@ -234,7 +261,7 @@ crispctl --read-only conversations list --json
 CRISPCTL_READ_ONLY=1 crispctl listen --json
 ```
 
-`--read-only` or `CRISPCTL_READ_ONLY=1` rejects every write operation before it runs, including `reply` (text and notes), `articles` writes and `helpdesk upload` (all except with `--dry-run`), `resolve`, `reopen`, `assign`, `segments`, `read` (which marks messages read), and local `auth set`. The HTTP request layer also rejects all methods except GET and HEAD, so bypassing command dispatch cannot send a write through a read-only client. Existing commands retain their normal behavior when read-only mode is absent.
+`--read-only` or `CRISPCTL_READ_ONLY=1` rejects every write operation before it runs, including `reply` (text and notes), `articles` and `categories` writes and `helpdesk upload` (all except with `--dry-run`), `resolve`, `reopen`, `assign`, `segments`, `read` (which marks messages read), and local `auth set`. The HTTP request layer also rejects all methods except GET and HEAD, so bypassing command dispatch cannot send a write through a read-only client. Existing commands retain their normal behavior when read-only mode is absent.
 
 ### `listen`
 

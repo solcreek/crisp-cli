@@ -15,8 +15,10 @@ type Article = {
   // Assigned once: moving an article keeps its public URL.
   url: string
 }
+type Folder = { title: string; description: string | null; image: string | null }
 export type HelpdeskSeed = {
   locale?: string
+  // Folder titles by path.
   folders?: Record<string, string>
   articles?: Record<string, Partial<Article>>
   pageSize?: number
@@ -32,7 +34,9 @@ export function publicUrl(locale: string, path: string): string {
 export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
   const locale = seed.locale ?? "en"
   const pageSize = seed.pageSize ?? 100
-  const folders = new Map(Object.entries(seed.folders ?? {}))
+  const folders = new Map<string, Folder>()
+  for (const [path, title] of Object.entries(seed.folders ?? {}))
+    folders.set(path, { title, description: null, image: null })
   const articles = new Map<string, Article>()
   for (const [path, article] of Object.entries(seed.articles ?? {}))
     articles.set(path, { ...blank(locale, path), title: path, ...article })
@@ -56,7 +60,7 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
       type: "directory",
       slug: slugOf(path),
       ordered: false,
-      title: folders.get(path),
+      title: folders.get(path)!.title || slugOf(path),
       state: {},
       updated_at: null,
     }
@@ -81,7 +85,7 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
         .filter((path) => parentOf(path) === parent)
         .flatMap((path) => {
           const children = nest(path)
-          const matches = folders.get(path)!.toLowerCase().includes(search.toLowerCase())
+          const matches = folders.get(path)!.title.toLowerCase().includes(search.toLowerCase())
           return children.length
             ? [{ ...folderEntry(path), children }]
             : matches
@@ -139,13 +143,15 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
     const article = articles.get(path)
     if (kind === "path" && method === "POST") {
       if (article || folders.has(path)) return fail(409, "tree_path_exists")
-      articles.set(path, { ...blank(locale, path), updated_at: Date.now() })
+      // Source: API reference.
+      if (!path.endsWith(".md")) folders.set(path, { title: "", description: null, image: null })
+      else articles.set(path, { ...blank(locale, path), updated_at: Date.now() })
       return ok(201, "created", {})
     }
     if (!article) {
-      if (!folders.has(path)) return fail(404, "tree_path_not_found")
-      if (kind === "path" && method === "GET") return ok(200, "resolved", folderEntry(path))
-      return fail(400, "invalid_tree_path")
+      const folder = folders.get(path)
+      if (!folder) return fail(404, "tree_path_not_found")
+      return handleFolder(method, kind, path, folder, input)
     }
     if (method === "GET") return ok(200, "resolved", read(kind, path, article))
     if (method === "DELETE") {
@@ -177,6 +183,39 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
     return ok(200, "updated", {})
   }
 
+  function handleFolder(
+    method: string,
+    kind: string,
+    path: string,
+    folder: Folder,
+    input: Record<string, unknown>,
+  ): MockResponse {
+    if (kind === "path" && method === "GET") return ok(200, "resolved", folderEntry(path))
+    // Source: read-only survey.
+    if (kind === "metadata" && method === "GET")
+      return ok(
+        200,
+        "resolved",
+        path.includes("/")
+          ? { format: "sections", title: folder.title, updated_at: null }
+          : { format: "categories", ...folder, color: null, icon: null, updated_at: null },
+      )
+    // Source for both writes: API reference. Deleting a folder deletes what it holds.
+    if (kind === "metadata") {
+      if (typeof input.title === "string") folder.title = input.title
+      if (typeof input.description === "string") folder.description = input.description
+      if (typeof input.image === "string") folder.image = input.image
+      return ok(200, "updated", {})
+    }
+    if (kind === "path" && method === "DELETE") {
+      for (const entries of [folders, articles])
+        for (const key of entries.keys())
+          if (key === path || key.startsWith(`${path}/`)) entries.delete(key)
+      return ok(200, "deleted", {})
+    }
+    return fail(400, "invalid_tree_path")
+  }
+
   function read(kind: string, path: string, article: Article): object {
     if (kind === "content") return { content: article.content }
     if (kind === "path") return fileEntry(path, article, false)
@@ -195,6 +234,7 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
 
   return {
     articles,
+    folders,
     handle,
     respond: (call: Captured) => handle(call.method, call.path, call.body ?? undefined),
   }

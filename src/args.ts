@@ -29,6 +29,7 @@ export type Flags = {
   status?: string
   title?: string
   description?: string
+  image?: string
   contentFile?: string
   ifRevision?: string
   to?: string

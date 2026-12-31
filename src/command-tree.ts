@@ -26,6 +26,13 @@ function articleOperation(name: keyof typeof import("./articles.js")): CommandDe
   }
 }
 
+function categoryOperation(name: keyof typeof import("./categories.js")): CommandDefinition["run"] {
+  return async (io, argument) => {
+    const run: CommandDefinition["run"] = (await import("./categories.js"))[name]
+    return run(io, argument)
+  }
+}
+
 const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
   serve: {
     description: "Run a persistent REST worker",
@@ -120,6 +127,35 @@ const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
     argument: "<image>",
     options: ["dry-run"],
     run: async (io, argument) => (await import("./upload.js")).helpdeskUpload(io, argument),
+  },
+  "categories list": {
+    description: "List categories and sections",
+    options: ["locale"],
+    run: categoryOperation("categoriesList"),
+  },
+  "categories get": {
+    description: "Get one category or section",
+    argument: "<path>",
+    options: ["locale"],
+    run: categoryOperation("categoriesGet"),
+  },
+  "categories create": {
+    description: "Create a category or section",
+    argument: "<path>",
+    options: ["locale", "title", "description", "image", "dry-run"],
+    run: categoryOperation("categoriesCreate"),
+  },
+  "categories update": {
+    description: "Change a category's title, description or image",
+    argument: "<path>",
+    options: ["locale", "title", "description", "image", "dry-run"],
+    run: categoryOperation("categoriesUpdate"),
+  },
+  "categories delete": {
+    description: "Delete an empty category or section",
+    argument: "<path>",
+    options: ["locale", "dry-run"],
+    run: categoryOperation("categoriesDelete"),
   },
   "articles list": {
     description: "List or search helpdesk articles",
