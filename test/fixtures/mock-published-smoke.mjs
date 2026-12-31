@@ -3,20 +3,24 @@ import childProcess from "node:child_process"
 import { existsSync } from "node:fs"
 import { syncBuiltinESMExports } from "node:module"
 import { join } from "node:path"
+import timers from "node:timers/promises"
 
 const mode = process.env.PACKAGE_FIXTURE_MODE ?? "install-failure"
 const version = process.env.PACKAGE_FIXTURE_VERSION ?? "0.4.0"
 const events = [{ event: "message:send", tiers: ["website"], scopes: ["read"] }]
 let directory
+const directories = []
 process.once("exit", () => {
-  if (directory)
-    assert.equal(existsSync(directory), false, "smoke must remove its temporary install")
+  for (const path of directories)
+    assert.equal(existsSync(path), false, "smoke must remove its temporary install")
 })
+timers.setTimeout = async () => {}
 globalThis.fetch = async () => new Response(JSON.stringify({ name: "crispctl", version }))
 childProcess.execFileSync = (command, args, options) => {
   if (command === "npm") {
     assert.equal(args[0], "install")
     directory = args[args.indexOf("--prefix") + 1]
+    directories.push(directory)
     assert.ok(args.includes("--ignore-scripts"))
     assert.ok(args.includes("--registry=https://registry.npmjs.org"))
     assert.ok(
@@ -26,6 +30,16 @@ childProcess.execFileSync = (command, args, options) => {
     )
     assert.equal(options.env.CRISPCTL_CONFIG, join(directory, "no-credentials.json"))
     if (mode === "install-failure") throw new Error("private npm output")
+    const code =
+      mode === "never-listed" || (mode === "listed-late" && directories.length < 3)
+        ? "ETARGET"
+        : mode === "corrupt-package"
+          ? "EINTEGRITY"
+          : undefined
+    if (code)
+      throw Object.assign(new Error("private npm output"), {
+        stderr: Buffer.from(`npm error code ${code}\nnpm error private detail\n`),
+      })
     return ""
   }
   if (command === process.execPath) {

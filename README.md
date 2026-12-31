@@ -499,8 +499,9 @@ Publishing uses [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishe
 4. `.github/workflows/publish.yml` runs on tags `v*`. Publishing waits for the shared verification workflow to pass on Node 22.12.0, current Node 22, and Node 24, including formatting, lint, typecheck, all three coverage gates and installed-package smoke. The publish job uses Node 24, `id-token: write` and `package-manager-cache: false`. Before build or publish it requires `GITHUB_REF_NAME` to equal `v` plus the package version, then runs `npm ci`, `npm run build` and `npm publish`.
 5. The separate `verify-published` job polls public npm metadata for up to 45 minutes,
    then installs the exact published version and checks its executable, help, event
-   catalog and JSON error exit. No Crisp credentials or OIDC write permissions are
-   needed for this job.
+   catalog and JSON error exit. The registry lets caches keep a package's version list
+   for five minutes, so an installation that cannot find the new version is retried for
+   about six. No Crisp credentials or OIDC write permissions are needed for this job.
 
 An accepted publication can take time to become downloadable. If registry or
 installation verification fails, inspect its result and rerun **Verify Published

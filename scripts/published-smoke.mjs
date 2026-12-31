@@ -1,15 +1,18 @@
 import { readFileSync } from "node:fs"
 import { installedPackageSmoke } from "./installed-package-smoke.mjs"
-import { waitForPublishedVersion } from "./registry.mjs"
+import { installWhenListed, npmErrorCode, waitForPublishedVersion } from "./registry.mjs"
 
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
 const version = process.argv[2] ?? pkg.version
 let installing = false
 try {
   if (process.argv.length > 3) throw new Error("usage: npm run test:published -- [version]")
-  await waitForPublishedVersion(version, { report: (check) => console.log(JSON.stringify(check)) })
+  /** @param {object} check */
+  const report = (check) => console.log(JSON.stringify(check))
+  await waitForPublishedVersion(version, { report })
   installing = true
-  console.log(JSON.stringify(installedPackageSmoke(`crispctl@${version}`, version)))
+  const smoke = () => installedPackageSmoke(`crispctl@${version}`, version)
+  report(await installWhenListed(version, smoke, report))
 } catch (error) {
   // execFileSync errors include captured subprocess output; keep that private.
   const message = installing
@@ -17,6 +20,9 @@ try {
     : error instanceof Error
       ? error.message
       : "Published package verification failed"
-  console.error(JSON.stringify({ check: "published-package", version, passed: false, message }))
+  const code = npmErrorCode(error)
+  console.error(
+    JSON.stringify({ check: "published-package", version, passed: false, code, message }),
+  )
   process.exitCode = 1
 }
