@@ -1,6 +1,7 @@
-import type { ApiRequest, CrispClient } from "./client.js"
+import { requireArg } from "./args.js"
+import { assertSegment, type ApiRequest, type CrispClient } from "./client.js"
 import type { IO } from "./context.js"
-import { CrispApiError } from "./errors.js"
+import { CrispApiError, UsageError } from "./errors.js"
 import { writeOut } from "./output.js"
 
 // Shared by the article and category commands: Crisp keeps both in one tree per locale.
@@ -80,6 +81,49 @@ function parseEntry(value: unknown): Entry {
 export function statusOf(state: State | undefined): Status {
   if (!state?.published) return "draft"
   return state.hidden ? "hidden" : "visible"
+}
+
+export type Location = { locale: string; path: string }
+
+export async function locate(
+  io: IO,
+  client: CrispClient,
+  raw: string | undefined,
+  usageLine: string,
+): Promise<Location> {
+  const reference = requireArg(raw, usageLine)
+  const locale = requireArg(io.flags.locale, usageLine)
+  return resolveReference(client, locale, reference)
+}
+
+export async function resolveReference(
+  client: CrispClient,
+  locale: string,
+  reference: string,
+): Promise<Location> {
+  if (!/^https?:/i.test(reference)) return { locale, path: articlePath(reference) }
+  const wanted = pageKey(reference)
+  if (wanted === undefined) throw new UsageError("article URL is not valid")
+  for (const value of await client.listPublicArticles(locale)) {
+    const page = value as { url?: unknown; tree_path?: unknown } | null
+    if (typeof page?.url !== "string" || typeof page.tree_path !== "string") continue
+    if (pageKey(page.url) === wanted) return { locale, path: page.tree_path }
+  }
+  throw new CrispApiError(404, "not_found", `no public article in ${locale} has this URL`)
+}
+
+function pageKey(url: string): string | undefined {
+  if (!URL.canParse(url)) return undefined
+  const { host, pathname } = new URL(url)
+  return host + pathname.replace(/\/$/, "")
+}
+
+export function articlePath(path: string): string {
+  if (!path.endsWith(".md"))
+    throw new UsageError("article path must end in .md, as shown by articles list")
+  // A move destination travels in the body, so building the URL does not check it.
+  path.split("/").forEach(assertSegment)
+  return path
 }
 
 export async function assertFolderExists(
