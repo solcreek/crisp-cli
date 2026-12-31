@@ -43,14 +43,15 @@ type Options = {
   signal?: AbortSignal
 }
 
+// The shape Crisp sent on 2026-12-31. Its reference shows another type and identifier.
 function event(id: string, extra: object = {}): object {
   return {
     from: "website",
     id,
-    identifier: "opaque",
+    identifier: FIXTURE.websiteId,
     resource: { type: "website", id: FIXTURE.websiteId },
     policy: { size_limit: 12_000_000 },
-    type: "upload",
+    type: "helpdesk",
     url: { resource: STORED, signed: SIGNED },
     ...extra,
   }
