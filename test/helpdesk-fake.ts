@@ -12,6 +12,8 @@ type Article = {
   state: State
   ordered: boolean
   updated_at: number | null
+  // Assigned once: moving an article keeps its public URL.
+  url: string
 }
 export type HelpdeskSeed = {
   locale?: string
@@ -33,7 +35,7 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
   const folders = new Map(Object.entries(seed.folders ?? {}))
   const articles = new Map<string, Article>()
   for (const [path, article] of Object.entries(seed.articles ?? {}))
-    articles.set(path, { ...blank(), title: path, ...article })
+    articles.set(path, { ...blank(locale, path), title: path, ...article })
 
   const isPublic = ({ state }: Article) => state.published === true && !state.hidden
   const slugOf = (path: string) => path.split("/").at(-1)!
@@ -115,11 +117,11 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
       return paged(
         [...articles]
           .filter(([, article]) => isPublic(article))
-          .map(([tree_path, { title }]) => ({
-            entity_id: `entity-${tree_path}`,
-            title,
+          .map(([tree_path, article]) => ({
+            entity_id: "entity",
+            title: article.title,
             tree_path,
-            url: publicUrl(locale, tree_path),
+            url: article.url,
           })),
         Number(path),
       )
@@ -137,7 +139,7 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
     const article = articles.get(path)
     if (kind === "path" && method === "POST") {
       if (article || folders.has(path)) return fail(409, "tree_path_exists")
-      articles.set(path, { ...blank(), updated_at: Date.now() })
+      articles.set(path, { ...blank(locale, path), updated_at: Date.now() })
       return ok(201, "created", {})
     }
     if (!article) {
@@ -168,8 +170,7 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
       return ok(200, "saved", {})
     }
     const state = input.state as State | undefined
-    // Source: API reference. The reason string is a placeholder.
-    if (state?.published && !article.content) return fail(412, "content_empty")
+    if (state?.published && !article.content) return fail(412, "content_not_complete")
     if (typeof input.title === "string") article.title = input.title
     if (typeof input.description === "string") article.description = input.description
     article.state = { ...article.state, ...state }
@@ -180,7 +181,7 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
     if (kind === "content") return { content: article.content }
     if (kind === "path") return fileEntry(path, article, false)
     if (kind === "page")
-      return { title: article.title, url: isPublic(article) ? publicUrl(locale, path) : null }
+      return { title: article.title, url: isPublic(article) ? article.url : null }
     return {
       format: "articles",
       title: article.title,
@@ -203,8 +204,16 @@ export function helpdeskPath(suffix: string): string {
   return `/v1/website/${FIXTURE.websiteId}/helpdesk/${suffix}`
 }
 
-function blank(): Article {
-  return { title: "", description: null, content: "", state: {}, ordered: false, updated_at: null }
+function blank(locale: string, path: string): Article {
+  return {
+    title: "",
+    description: null,
+    content: "",
+    state: {},
+    ordered: false,
+    updated_at: null,
+    url: publicUrl(locale, path),
+  }
 }
 function ok(status: number, reason: string, data: unknown): MockResponse {
   return { status, json: { error: false, reason, data } }

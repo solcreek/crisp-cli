@@ -8,9 +8,8 @@ type Exchange = {
   request: { method: string; path: string; body?: unknown }
   response: { status: number; body: unknown }
 }
-const exchanges = JSON.parse(
-  readFileSync(new URL("./fixtures/helpdesk-exchanges.json", import.meta.url), "utf8"),
-) as Exchange[]
+const load = (name: string) =>
+  JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8")) as Exchange[]
 
 // Keep whether a timestamp exists, not when the recording happened.
 const undated = (value: unknown): unknown =>
@@ -20,13 +19,20 @@ const undated = (value: unknown): unknown =>
     ),
   )
 
-test("the fake helpdesk answers every recorded Crisp exchange identically", () => {
-  const helpdesk = fakeHelpdesk({ locale: "ja" })
-  assert.equal(exchanges.length, 40)
-  for (const { label, request, response } of exchanges) {
-    const actual = helpdesk.handle(request.method, request.path, request.body)
-    assert.equal(actual.status, response.status, label)
-    assert.deepEqual(undated(actual.json), undated(response.body), label)
-  }
-  assert.equal(helpdesk.articles.size, 0)
-})
+for (const [name, count] of [
+  ["helpdesk-exchanges.json", 40],
+  ["helpdesk-publish-exchanges.json", 33],
+] as const) {
+  test(`the fake helpdesk answers every recorded exchange in ${name} identically`, () => {
+    const exchanges = load(name)
+    const helpdesk = fakeHelpdesk({ locale: "ja" })
+    assert.equal(exchanges.length, count)
+    for (const { label, request, response } of exchanges) {
+      const actual = helpdesk.handle(request.method, request.path, request.body)
+      const step = `${label}: ${request.method} ${request.path}`
+      assert.equal(actual.status, response.status, step)
+      assert.deepEqual(undated(actual.json), undated(response.body), step)
+    }
+    assert.equal(helpdesk.articles.size, 0)
+  })
+}

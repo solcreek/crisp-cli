@@ -31,6 +31,7 @@ test("publishing an empty article reports the refusal", async () => {
     seed: { articles: { "a.md": { title: "A" } } },
   })
   assert.deepEqual([result.code, result.err.status, result.out], [1, 412, undefined])
+  assert.equal(result.err.reason, "content_not_complete")
 })
 
 test("articles move renames within a folder, to another folder and to the root", async () => {
