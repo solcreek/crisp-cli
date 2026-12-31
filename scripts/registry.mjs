@@ -96,3 +96,35 @@ export async function waitForPublishedVersion(
     `crispctl@${version} is not available after the registry wait deadline. Publication may already be accepted; rerun verification without republishing.`,
   )
 }
+
+// npm install looks a version up in the list of all versions, which the registry lets
+// caches keep for five minutes. A version that is visible on its own can be missing there.
+const UNLISTED = new Set(["ETARGET", "E404"])
+const INSTALL_ATTEMPTS = 24
+const INSTALL_INTERVAL_MS = 15_000
+
+/**
+ * @template T
+ * @param {string} version
+ * @param {() => T} install
+ * @param {(check: RegistryCheck) => void} report
+ */
+export async function installWhenListed(version, install, report) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return install()
+    } catch (error) {
+      const code = npmErrorCode(error)
+      if (attempt >= INSTALL_ATTEMPTS || code === undefined || !UNLISTED.has(code)) throw error
+      report({ check: "install-pending", version, attempts: attempt, status: code })
+      await delay(INSTALL_INTERVAL_MS)
+    }
+  }
+}
+
+// Only the code is safe to print: the rest of npm's output may hold private details.
+/** @param {unknown} error */
+export function npmErrorCode(error) {
+  const { stderr } = /** @type {{stderr?: unknown}} */ (error ?? {})
+  return /^npm (?:error|ERR!) code (E[A-Z0-9]+)$/m.exec(String(stderr))?.[1]
+}

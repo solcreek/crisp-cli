@@ -70,6 +70,33 @@ for (const mode of [
   })
 }
 
+const lines = (text) => text.trim().split("\n").map(JSON.parse)
+
+test("published smoke retries while npm does not list the new version yet", () => {
+  const child = smoke("listed-late")
+  assert.equal(child.status, 0, child.stderr)
+  assert.deepEqual(lines(child.stdout), [
+    { check: "registry-available", version, attempts: 1 },
+    { check: "install-pending", version, attempts: 1, status: "ETARGET" },
+    { check: "install-pending", version, attempts: 2, status: "ETARGET" },
+    { check: "installed-package", version, events: 1, passed: true },
+  ])
+})
+
+test("published smoke stops retrying after a bounded number of installations", () => {
+  const child = smoke("never-listed")
+  assert.equal(child.status, 1)
+  assert.equal(lines(child.stdout).filter(({ check }) => check === "install-pending").length, 23)
+  assert.equal(JSON.parse(child.stderr).code, "ETARGET")
+})
+
+test("published smoke reports other npm errors by code without retrying", () => {
+  const child = smoke("corrupt-package")
+  assert.equal(child.status, 1)
+  assert.equal(JSON.parse(child.stdout).check, "registry-available")
+  assert.equal(JSON.parse(child.stderr).code, "EINTEGRITY")
+})
+
 test("published smoke rejects excess arguments before registry access", () => {
   const child = smoke("valid", [version, "extra"])
   assert.equal(child.status, 1)
