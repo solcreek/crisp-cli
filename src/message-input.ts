@@ -11,12 +11,12 @@ export async function readMessage(io: IO): Promise<Message> {
   if (given.length !== 1) throw new UsageError(`usage: ${usage.reply}`)
   const kind = text !== undefined || textFile !== undefined ? "text" : "note"
   const path = textFile ?? noteFile
-  const content = path === undefined ? given[0]! : await readContent(io, path, `--${kind}-file`)
+  const content = path === undefined ? given[0]! : await readTextFile(io, path, `--${kind}-file`)
   if (!content.trim()) throw new UsageError(`usage: ${usage.reply}`)
   return { kind, content }
 }
 
-async function readContent(io: IO, path: string, flag: string): Promise<string> {
+export async function readTextFile(io: IO, path: string, flag: string): Promise<string> {
   // The worker's stdin carries protocol frames, so it supplies no opener.
   if (!io.openStdin) throw new UsageError(`${flag} is not supported by serve --stdio`)
   const chunks: Buffer[] = []

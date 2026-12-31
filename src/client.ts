@@ -14,6 +14,11 @@ export type ClientCredentials = {
 }
 
 export type ArticlePart = "path" | "content" | "metadata" | "page"
+export type ApiRequest = {
+  method: "POST" | "PUT" | "PATCH" | "DELETE"
+  path: string
+  body?: object
+}
 type Query = Record<string, string | undefined>
 type RequestOptions = { query?: Query; body?: unknown; signal?: AbortSignal }
 
@@ -149,6 +154,21 @@ export class CrispClient {
   // fetched in parallel would leave their rejections unhandled.
   async getArticle(part: ArticlePart, locale: string, path: string): Promise<unknown> {
     return this.request("GET", this.articlePath(part, locale, path))
+  }
+
+  // Built separately from submit() so --dry-run prints exactly what would be sent.
+  articleRequest(
+    method: ApiRequest["method"],
+    part: ArticlePart,
+    locale: string,
+    path: string,
+    body?: object,
+  ): ApiRequest {
+    return { method, path: this.articlePath(part, locale, path), body }
+  }
+
+  submit(request: ApiRequest): Promise<unknown> {
+    return this.request(request.method, request.path, { body: request.body })
   }
 
   private articlePath(part: ArticlePart, locale: string, path: string): string {

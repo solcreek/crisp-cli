@@ -27,6 +27,10 @@ export type Flags = {
   locale?: string
   search?: string
   status?: string
+  title?: string
+  description?: string
+  contentFile?: string
+  ifRevision?: string
   events?: string
   session?: string
   timeout?: string

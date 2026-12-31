@@ -126,6 +126,18 @@ const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
     options: ["locale"],
     run: articleOperation("articlesGet"),
   },
+  "articles create": {
+    description: "Create a draft article",
+    argument: "<path>",
+    options: ["locale", "title", "description", "content-file", "dry-run"],
+    run: articleOperation("articlesCreate"),
+  },
+  "articles update": {
+    description: "Change an article's title, description or content",
+    argument: "<path|url>",
+    options: ["locale", "title", "description", "content-file", "if-revision", "dry-run"],
+    run: articleOperation("articlesUpdate"),
+  },
   listen: {
     description: "Stream RTM events with automatic reconnection",
     options: ["events", "session", "count", "timeout", "list-events"],

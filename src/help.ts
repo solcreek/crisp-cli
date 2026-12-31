@@ -17,6 +17,10 @@ export const usage = {
   articlesList:
     "crispctl articles list --locale <code> [--search <title>] [--status visible|hidden|draft]",
   articlesGet: "crispctl articles get <path|url> --locale <code>",
+  articlesCreate:
+    "crispctl articles create <path> --locale <code> --title <title> [--description <text>] [--content-file <path>] [--dry-run]",
+  articlesUpdate:
+    "crispctl articles update <path|url> --locale <code> [--title <title>] [--description <text>] [--content-file <path> --if-revision <revision>] [--dry-run]",
   listen:
     "crispctl listen [--list-events] [--events <a,b>] [--session <id>] [--count <n>] [--timeout <seconds>]",
 } as const
@@ -117,6 +121,25 @@ Returns the Markdown content with its title, status, public url and revision.
 The article is a tree path from articles list, such as category/section/name.md, or the
 public URL of a visible article, which is looked up in the locale's public pages.
 Pass revision to articles update --if-revision so concurrent edits are not overwritten.
+`,
+  "articles create": `POST /v1/website/{website_id}/helpdesk/tree/path/{locale}/articles/{path}
+PATCH .../tree/metadata/... {"format":"articles","title":"...","description":"..."}
+PUT .../tree/content/... {"content":"..."}
+Creates an unpublished draft. The path is an existing category or section path plus a new
+file name, such as orders/shipping-policy.md. Existing articles are never replaced.
+These are separate requests: if one fails, the error names the steps already applied.
+--dry-run prints {"dry_run":true,"requests":[...]}. It may read from Crisp, never writes,
+and works with --read-only.
+`,
+  "articles update": `PUT /v1/website/{website_id}/helpdesk/tree/content/{locale}/articles/{path} {"content":"..."}
+PATCH .../tree/metadata/... {"format":"articles","title":"...","description":"..."}
+Only the given fields change. Updating a published article changes the live page.
+--content-file replaces the whole Markdown body and requires --if-revision, taken from
+articles get. If the content changed since then, nothing is written.
+Crisp has no conditional write, so an edit made during the command can still be lost.
+Crisp keeps no public history: previous_content in the output is the replaced body.
+--dry-run prints {"dry_run":true,"requests":[...]}. It may read from Crisp, never writes,
+and works with --read-only.
 `,
   listen: `Streams message:send, message:received and session:set_state by default.
 --list-events lists the official event catalog, token tiers and scopes without connecting.

@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto"
 import { requireArg } from "./args.js"
-import type { CrispClient } from "./client.js"
+import type { ApiRequest, CrispClient } from "./client.js"
 import type { IO } from "./context.js"
 import { CrispApiError, UsageError } from "./errors.js"
 import { usage } from "./help.js"
-import { clientFrom } from "./invocation.js"
+import { assertWritable, clientFrom } from "./invocation.js"
+import { readTextFile } from "./message-input.js"
 import { writeOut } from "./output.js"
 
 const STATUSES = ["visible", "hidden", "draft"] as const
@@ -76,6 +77,116 @@ export async function articlesGet(io: IO, reference?: string): Promise<number> {
     content,
   })
   return 0
+}
+
+export async function articlesCreate(io: IO, rawPath?: string): Promise<number> {
+  if (!io.flags.dryRun) assertWritable(io)
+  const path = articlePath(requireArg(rawPath, usage.articlesCreate))
+  const locale = requireArg(io.flags.locale, usage.articlesCreate)
+  const title = requireArg(io.flags.title, usage.articlesCreate)
+  const content = await contentFlag(io)
+  const client = clientFrom(io)
+  await assertFolderExists(client, locale, path)
+  const steps: Step[] = [
+    ["create", client.articleRequest("POST", "path", locale, path, {})],
+    ["set metadata", metadataRequest(client, locale, path, title, io.flags.description)],
+  ]
+  if (content !== undefined)
+    steps.push(["save content", client.articleRequest("PUT", "content", locale, path, { content })])
+  return submitAll(io, client, steps, { path, locale, title, status: "draft" })
+}
+
+export async function articlesUpdate(io: IO, reference?: string): Promise<number> {
+  if (!io.flags.dryRun) assertWritable(io)
+  const { description, ifRevision } = io.flags
+  const title =
+    io.flags.title === undefined ? undefined : requireArg(io.flags.title, usage.articlesUpdate)
+  const content = await contentFlag(io)
+  if ((content === undefined) !== (ifRevision === undefined))
+    throw new UsageError("--content-file and --if-revision must be used together")
+  const hasMetadata = title !== undefined || description !== undefined
+  if (content === undefined && !hasMetadata) throw new UsageError(`usage: ${usage.articlesUpdate}`)
+  const client = clientFrom(io)
+  const { locale, path } = await locate(io, client, reference, usage.articlesUpdate)
+  const steps: Step[] = []
+  const result: Record<string, unknown> = { path, locale }
+  if (content !== undefined) {
+    const current = await readContent(client, locale, path)
+    if (revisionOf(current) !== ifRevision)
+      throw new CrispApiError(
+        409,
+        "revision_mismatch",
+        `content changed since that revision; it is now ${revisionOf(current)}. Nothing was written`,
+      )
+    steps.push(["save content", client.articleRequest("PUT", "content", locale, path, { content })])
+    result.previous_content = current
+  }
+  if (hasMetadata)
+    steps.push(["set metadata", metadataRequest(client, locale, path, title, description)])
+  return submitAll(io, client, steps, result)
+}
+
+type Step = [name: string, request: ApiRequest]
+
+async function submitAll(
+  io: IO,
+  client: CrispClient,
+  steps: Step[],
+  result: object,
+): Promise<number> {
+  if (io.flags.dryRun) {
+    const requests = steps.map(([, request]) => request)
+    writeOut(io.stdout, io.flags.json, { dry_run: true, requests })
+    return 0
+  }
+  const applied: string[] = []
+  for (const [name, request] of steps) {
+    try {
+      await client.submit(request)
+    } catch (error) {
+      if (applied.length === 0 || !(error instanceof CrispApiError)) throw error
+      const message = `${error.message} ("${name}" failed; already applied: ${applied.join(", ")})`
+      throw new CrispApiError(error.status, error.reason, message, error.retryAfter)
+    }
+    applied.push(name)
+  }
+  writeOut(io.stdout, io.flags.json, result)
+  return 0
+}
+
+function metadataRequest(
+  client: CrispClient,
+  locale: string,
+  path: string,
+  title: string | undefined,
+  description: string | undefined,
+): ApiRequest {
+  // Crisp requires format on every metadata change and keeps omitted fields.
+  const body = { format: "articles", title, description }
+  return client.articleRequest("PATCH", "metadata", locale, path, body)
+}
+
+async function contentFlag(io: IO): Promise<string | undefined> {
+  if (io.flags.contentFile === undefined) return undefined
+  const content = await readTextFile(io, io.flags.contentFile, "--content-file")
+  if (!content.trim()) throw new UsageError("--content-file is empty, which Crisp rejects")
+  return content
+}
+
+async function assertFolderExists(
+  client: CrispClient,
+  locale: string,
+  path: string,
+): Promise<void> {
+  const folder = path.split("/").slice(0, -1).join("/")
+  if (!folder) return
+  try {
+    const entry = parseEntry(await client.getArticle("path", locale, folder))
+    if (entry.type === "directory") return
+  } catch (error) {
+    if (!(error instanceof CrispApiError) || error.status !== 404) throw error
+  }
+  throw new CrispApiError(404, "not_found", `${folder} is not a category or section in ${locale}`)
 }
 
 type Location = { locale: string; path: string }

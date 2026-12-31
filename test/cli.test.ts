@@ -34,6 +34,8 @@ const COMMANDS = [
   "helpdesk locales",
   "articles list",
   "articles get",
+  "articles create",
+  "articles update",
   "listen",
 ]
 
