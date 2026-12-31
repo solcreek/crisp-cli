@@ -21,14 +21,25 @@ export class CrispApiError extends Error {
   readonly status: number
   readonly reason: string
   readonly retryAfter?: string
+  // Content that a failed write may already have replaced or deleted.
+  readonly recovery?: object
 
-  constructor(status: number, reason: string, message: string, retryAfter?: string) {
+  constructor(
+    status: number,
+    reason: string,
+    message: string,
+    retryAfter?: string,
+    recovery?: object,
+  ) {
     super(message)
     this.name = "CrispApiError"
     this.status = status
     this.reason = reason
     if (retryAfter !== undefined) {
       this.retryAfter = retryAfter
+    }
+    if (recovery !== undefined) {
+      this.recovery = recovery
     }
   }
 }

@@ -5,7 +5,7 @@
 [![Node.js version](https://img.shields.io/node/v/crispctl)](https://github.com/solcreek/crisp-cli/blob/main/package.json)
 [![MIT license](https://img.shields.io/github/license/solcreek/crisp-cli)](LICENSE)
 
-Agent-friendly CLI over the [Crisp REST API](https://docs.crisp.chat/references/rest-api/v1/) and [RTM API](https://docs.crisp.chat/references/rtm-api/v1/) for support operations: reply, note, resolve, reopen, assign, segments, mark read, search, people, and operators.
+Agent-friendly CLI over the [Crisp REST API](https://docs.crisp.chat/references/rest-api/v1/) and [RTM API](https://docs.crisp.chat/references/rtm-api/v1/) for support operations: reply, note, resolve, reopen, assign, segments, mark read, search, people, operators, and help center articles.
 
 `crispctl` speaks HTTP to `https://api.crisp.chat/v1/` with Node's undici `fetch`. Routes match the official [`crisp-api`](https://github.com/crisp-im/node-crisp-api) resource paths. Tests mock that wire with undici `MockAgent`. The CLI does not wrap the SDK, so a test can assert the path and body without stubbing the SDK surface.
 
@@ -90,27 +90,42 @@ crispctl segments <session> --set a,b
 crispctl read <session>
 crispctl people get <id|email>
 crispctl operators list
+crispctl helpdesk locales
+crispctl articles list --locale <code> [--search <title>] [--status visible|hidden|draft]
+crispctl articles get <path|url> --locale <code>
+crispctl articles create <path> --locale <code> --title "..." [--description "..."] [--content-file <path>]
+crispctl articles update <path|url> --locale <code> [--title "..."] [--description "..."] [--content-file <path> --if-revision <revision>]
+crispctl articles publish|unpublish|delete <path|url> --locale <code>
+crispctl articles move <path|url> --locale <code> --to <path>
 crispctl listen
 ```
 
-| Command                                    | HTTP                                                                                                                 |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `conversations list [--page n]`            | `GET /v1/website/{website_id}/conversations/{page}`                                                                  |
-| `conversations get <session>`              | `GET /v1/website/{website_id}/conversation/{session}`                                                                |
-| `conversations pages <session> [--page n]` | `GET /v1/website/{website_id}/conversation/{session}/pages/{page}`                                                   |
-| `conversations search <query>`             | `GET /v1/website/{website_id}/conversations/{page}?search_query&search_type` (`text` or `segment`)                   |
-| `messages list <session>`                  | `GET /v1/website/{website_id}/conversation/{session}/messages`                                                       |
-| `reply <session> --text`                   | `POST .../message` `{"type":"text","from":"operator","origin":"chat","content":"..."}`                               |
-| `reply <session> --note`                   | `POST .../message` `{"type":"note","from":"operator","origin":"chat","content":"..."}`                               |
-| `resolve <session>`                        | `PATCH .../state` `{"state":"resolved"}`                                                                             |
-| `reopen <session>`                         | `PATCH .../state` `{"state":"unresolved"}`                                                                           |
-| `assign <session> --user <id>`             | `PATCH .../routing` `{"assigned":{"user_id":"<id>"}}`                                                                |
-| `assign <session> --unassign`              | `PATCH .../routing` `{"assigned":null}`                                                                              |
-| `segments <session> --set a,b`             | `PATCH .../meta` `{"segments":["a","b"]}`                                                                            |
-| `read <session>`                           | `PATCH .../read` `{"from":"operator","origin":"chat"}`                                                               |
-| `people get <id>`                          | `GET /v1/website/{website_id}/people/profile/{people_id}`                                                            |
-| `people get <email>`                       | `GET .../people/profiles/1?search_text=<email>`, then `GET .../people/profile/{people_id}` for the exact email match |
-| `operators list`                           | `GET /v1/website/{website_id}/operators/list`                                                                        |
+| Command                                    | HTTP                                                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `conversations list [--page n]`            | `GET /v1/website/{website_id}/conversations/{page}`                                                                       |
+| `conversations get <session>`              | `GET /v1/website/{website_id}/conversation/{session}`                                                                     |
+| `conversations pages <session> [--page n]` | `GET /v1/website/{website_id}/conversation/{session}/pages/{page}`                                                        |
+| `conversations search <query>`             | `GET /v1/website/{website_id}/conversations/{page}?search_query&search_type` (`text` or `segment`)                        |
+| `messages list <session>`                  | `GET /v1/website/{website_id}/conversation/{session}/messages`                                                            |
+| `reply <session> --text`                   | `POST .../message` `{"type":"text","from":"operator","origin":"chat","content":"..."}`                                    |
+| `reply <session> --note`                   | `POST .../message` `{"type":"note","from":"operator","origin":"chat","content":"..."}`                                    |
+| `resolve <session>`                        | `PATCH .../state` `{"state":"resolved"}`                                                                                  |
+| `reopen <session>`                         | `PATCH .../state` `{"state":"unresolved"}`                                                                                |
+| `assign <session> --user <id>`             | `PATCH .../routing` `{"assigned":{"user_id":"<id>"}}`                                                                     |
+| `assign <session> --unassign`              | `PATCH .../routing` `{"assigned":null}`                                                                                   |
+| `segments <session> --set a,b`             | `PATCH .../meta` `{"segments":["a","b"]}`                                                                                 |
+| `read <session>`                           | `PATCH .../read` `{"from":"operator","origin":"chat"}`                                                                    |
+| `people get <id>`                          | `GET /v1/website/{website_id}/people/profile/{people_id}`                                                                 |
+| `people get <email>`                       | `GET .../people/profiles/1?search_text=<email>`, then `GET .../people/profile/{people_id}` for the exact email match      |
+| `operators list`                           | `GET /v1/website/{website_id}/operators/list`                                                                             |
+| `helpdesk locales`                         | `GET .../helpdesk/locales/{page}`, all pages                                                                              |
+| `articles list`                            | `GET .../helpdesk/tree/list/{locale}/articles/{page}`, once per folder, or once with `?search_title`                      |
+| `articles get`                             | `GET .../helpdesk/tree/{content,metadata,page}/{locale}/articles/{path}`                                                  |
+| `articles create`                          | `POST .../tree/path/...` `{}`, then `PATCH .../tree/metadata/...` and `PUT .../tree/content/...`                          |
+| `articles update`                          | `PUT .../tree/content/...` `{"content":"..."}` and/or `PATCH .../tree/metadata/...` `{"format":"articles","title":"..."}` |
+| `articles publish`, `articles unpublish`   | `PATCH .../tree/metadata/...` `{"format":"articles","state":{"published":true}}` or `false`                               |
+| `articles move --to <path>`                | `PATCH .../tree/path/...` `{"action":"move","path":{"to":"<path>"}}`                                                      |
+| `articles delete`                          | `DELETE .../tree/path/...`                                                                                                |
 
 Requests send HTTP Basic auth (`identifier:key`) and `X-Crisp-Tier`. Stdout is the Crisp `data` payload.
 
@@ -155,6 +170,41 @@ crispctl reply session_... --text "Hello" --dry-run --json
 
 `reply --dry-run` validates the arguments and profile, prints the request, and exits without any network access. It does not check that the session exists or that the token can write. Nothing is saved: run the command again without `--dry-run` to send it. Because it writes nothing, it also works in read-only mode.
 
+### Help center articles
+
+```bash
+crispctl articles list --locale en --search "shipping" --json
+crispctl articles get https://help.example.com/en/article/shipping-policy-1abc/ --locale en --json > article.json
+jq -r .content article.json > article.md
+# Edit article.md, preview the write, then run it again without --dry-run.
+crispctl articles update "$(jq -r .path article.json)" --locale en \
+  --content-file article.md --if-revision "$(jq -r .revision article.json)" --dry-run --json
+```
+
+An article is identified by its tree path, such as `orders/delivery/shipping-policy.md`,
+as printed by `articles list`. Commands also accept the public URL of a visible article,
+except `create`. `--locale` is always required; `helpdesk locales` lists the choices.
+
+- **Changes to a published article are live at once.** `create` always makes a draft;
+  only `publish` makes it public. Crisp lets public pages be cached for a minute, so an
+  update or `unpublish` can take that long to show.
+- **Content is replaced as a whole**, and only if it still has the `--if-revision` you
+  edited. Crisp has no conditional write, so an edit made while the command runs can
+  still be lost. `update` prints the replaced body as `previous_content`.
+- **`delete` only accepts drafts** and never folders. It cannot be undone; the output
+  holds the deleted title and content.
+- `create` and `update` can take several requests. If one fails, the error names the
+  steps already applied. A failed `update` or `delete` also returns the previous content
+  in the error's `recovery` field, because the write may still have taken effect.
+- Renaming a published article with `move` kept its public URL when checked on 2026-12-31.
+  Moving one to another folder was not checked: confirm the URL with `articles get`.
+- `--dry-run` prints `{"dry_run":true,"requests":[...]}` for any of these writes. It may
+  read from Crisp to resolve and check the article, never writes, and works in read-only mode.
+
+Content is Markdown and is sent unchanged except for trailing newlines. Plugin tokens
+need the `website:helpdesk:articles` scope, and `website:helpdesk:locales` for
+`helpdesk locales`. Categories, image uploads and `serve --stdio` are not supported yet.
+
 ### Read-only mode
 
 ```bash
@@ -162,7 +212,7 @@ crispctl --read-only conversations list --json
 CRISPCTL_READ_ONLY=1 crispctl listen --json
 ```
 
-`--read-only` or `CRISPCTL_READ_ONLY=1` rejects every write operation before it runs, including `reply` (text and notes, except with `--dry-run`), `resolve`, `reopen`, `assign`, `segments`, `read` (which marks messages read), and local `auth set`. The HTTP request layer also rejects all methods except GET and HEAD, so bypassing command dispatch cannot send a write through a read-only client. Existing commands retain their normal behavior when read-only mode is absent.
+`--read-only` or `CRISPCTL_READ_ONLY=1` rejects every write operation before it runs, including `reply` (text and notes) and `articles` writes (both except with `--dry-run`), `resolve`, `reopen`, `assign`, `segments`, `read` (which marks messages read), and local `auth set`. The HTTP request layer also rejects all methods except GET and HEAD, so bypassing command dispatch cannot send a write through a read-only client. Existing commands retain their normal behavior when read-only mode is absent.
 
 ### `listen`
 

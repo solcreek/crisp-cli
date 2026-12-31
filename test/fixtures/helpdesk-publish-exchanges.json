@@ -1,0 +1,678 @@
+[
+  {
+    "label": "baseline",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/list/ja/articles/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": []
+      }
+    }
+  },
+  {
+    "label": "create without content",
+    "request": {
+      "method": "POST",
+      "path": "/v1/website/{website_id}/helpdesk/tree/path/ja/articles/crispctl-test.md",
+      "body": {}
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "error": false,
+        "reason": "created",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "create without content",
+    "request": {
+      "method": "PATCH",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/ja/articles/crispctl-test.md",
+      "body": {
+        "format": "articles",
+        "title": "crispctl test article"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "updated",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "publish empty article",
+    "request": {
+      "method": "PATCH",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/ja/articles/crispctl-test.md",
+      "body": {
+        "format": "articles",
+        "state": {
+          "published": true
+        }
+      }
+    },
+    "response": {
+      "status": 412,
+      "body": {
+        "error": true,
+        "reason": "content_not_complete",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "get empty draft",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/content/ja/articles/crispctl-test.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "content": ""
+        }
+      }
+    }
+  },
+  {
+    "label": "get empty draft",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/ja/articles/crispctl-test.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "format": "articles",
+          "title": "crispctl test article",
+          "description": null,
+          "image": null,
+          "state": {
+            "published": false,
+            "hidden": false,
+            "featured": false
+          },
+          "author": {
+            "user_id": null
+          },
+          "updated_at": 1798746891000
+        }
+      }
+    }
+  },
+  {
+    "label": "get empty draft",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/page/ja/articles/crispctl-test.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "title": "crispctl test article",
+          "url": null
+        }
+      }
+    }
+  },
+  {
+    "label": "update content",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/content/ja/articles/crispctl-test.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "content": ""
+        }
+      }
+    }
+  },
+  {
+    "label": "update content",
+    "request": {
+      "method": "PUT",
+      "path": "/v1/website/{website_id}/helpdesk/tree/content/ja/articles/crispctl-test.md",
+      "body": {
+        "content": "crispctl synthetic test article. It will be removed within seconds."
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "saved",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "update with stale revision",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/content/ja/articles/crispctl-test.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "content": "crispctl synthetic test article. It will be removed within seconds."
+        }
+      }
+    }
+  },
+  {
+    "label": "publish",
+    "request": {
+      "method": "PATCH",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/ja/articles/crispctl-test.md",
+      "body": {
+        "format": "articles",
+        "state": {
+          "published": true
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "updated",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "get published",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/content/ja/articles/crispctl-test.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "content": "crispctl synthetic test article. It will be removed within seconds."
+        }
+      }
+    }
+  },
+  {
+    "label": "get published",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/ja/articles/crispctl-test.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "format": "articles",
+          "title": "crispctl test article",
+          "description": null,
+          "image": null,
+          "state": {
+            "published": true,
+            "hidden": false,
+            "featured": false
+          },
+          "author": {
+            "user_id": null
+          },
+          "updated_at": 1798746892000
+        }
+      }
+    }
+  },
+  {
+    "label": "get published",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/page/ja/articles/crispctl-test.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "title": "crispctl test article",
+          "url": "https://help.example.invalid/ja/article/crispctl-test-1abc/"
+        }
+      }
+    }
+  },
+  {
+    "label": "list visible",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/list/ja/articles/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": [
+          {
+            "type": "file",
+            "slug": "crispctl-test.md",
+            "ordered": false,
+            "title": "crispctl test article",
+            "state": {
+              "published": true
+            },
+            "updated_at": 1798746892000
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "get by URL",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/page/list/ja/articles/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": [
+          {
+            "entity_id": "entity",
+            "title": "crispctl test article",
+            "tree_path": "crispctl-test.md",
+            "url": "https://help.example.invalid/ja/article/crispctl-test-1abc/"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "get by URL",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/content/ja/articles/crispctl-test.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "content": "crispctl synthetic test article. It will be removed within seconds."
+        }
+      }
+    }
+  },
+  {
+    "label": "get by URL",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/ja/articles/crispctl-test.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "format": "articles",
+          "title": "crispctl test article",
+          "description": null,
+          "image": null,
+          "state": {
+            "published": true,
+            "hidden": false,
+            "featured": false
+          },
+          "author": {
+            "user_id": null
+          },
+          "updated_at": 1798746892000
+        }
+      }
+    }
+  },
+  {
+    "label": "get by URL",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/page/ja/articles/crispctl-test.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "title": "crispctl test article",
+          "url": "https://help.example.invalid/ja/article/crispctl-test-1abc/"
+        }
+      }
+    }
+  },
+  {
+    "label": "delete published",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/content/ja/articles/crispctl-test.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "content": "crispctl synthetic test article. It will be removed within seconds."
+        }
+      }
+    }
+  },
+  {
+    "label": "delete published",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/ja/articles/crispctl-test.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "format": "articles",
+          "title": "crispctl test article",
+          "description": null,
+          "image": null,
+          "state": {
+            "published": true,
+            "hidden": false,
+            "featured": false
+          },
+          "author": {
+            "user_id": null
+          },
+          "updated_at": 1798746892000
+        }
+      }
+    }
+  },
+  {
+    "label": "move",
+    "request": {
+      "method": "PATCH",
+      "path": "/v1/website/{website_id}/helpdesk/tree/path/ja/articles/crispctl-test.md",
+      "body": {
+        "action": "move",
+        "path": {
+          "to": "crispctl-test-moved.md"
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "updated",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "get moved",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/content/ja/articles/crispctl-test-moved.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "content": "crispctl synthetic test article. It will be removed within seconds."
+        }
+      }
+    }
+  },
+  {
+    "label": "get moved",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/ja/articles/crispctl-test-moved.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "format": "articles",
+          "title": "crispctl test article",
+          "description": null,
+          "image": null,
+          "state": {
+            "published": true,
+            "hidden": false,
+            "featured": false
+          },
+          "author": {
+            "user_id": null
+          },
+          "updated_at": 1798746895000
+        }
+      }
+    }
+  },
+  {
+    "label": "get moved",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/page/ja/articles/crispctl-test-moved.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "title": "crispctl test article",
+          "url": "https://help.example.invalid/ja/article/crispctl-test-1abc/"
+        }
+      }
+    }
+  },
+  {
+    "label": "unpublish",
+    "request": {
+      "method": "PATCH",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/ja/articles/crispctl-test-moved.md",
+      "body": {
+        "format": "articles",
+        "state": {
+          "published": false
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "updated",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "get unpublished",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/content/ja/articles/crispctl-test-moved.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "content": "crispctl synthetic test article. It will be removed within seconds."
+        }
+      }
+    }
+  },
+  {
+    "label": "get unpublished",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/ja/articles/crispctl-test-moved.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "format": "articles",
+          "title": "crispctl test article",
+          "description": null,
+          "image": null,
+          "state": {
+            "published": false,
+            "hidden": false,
+            "featured": false
+          },
+          "author": {
+            "user_id": null
+          },
+          "updated_at": 1798746895000
+        }
+      }
+    }
+  },
+  {
+    "label": "get unpublished",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/page/ja/articles/crispctl-test-moved.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "title": "crispctl test article",
+          "url": null
+        }
+      }
+    }
+  },
+  {
+    "label": "delete",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/content/ja/articles/crispctl-test-moved.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "content": "crispctl synthetic test article. It will be removed within seconds."
+        }
+      }
+    }
+  },
+  {
+    "label": "delete",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/ja/articles/crispctl-test-moved.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "format": "articles",
+          "title": "crispctl test article",
+          "description": null,
+          "image": null,
+          "state": {
+            "published": false,
+            "hidden": false,
+            "featured": false
+          },
+          "author": {
+            "user_id": null
+          },
+          "updated_at": 1798746895000
+        }
+      }
+    }
+  },
+  {
+    "label": "delete",
+    "request": {
+      "method": "DELETE",
+      "path": "/v1/website/{website_id}/helpdesk/tree/path/ja/articles/crispctl-test-moved.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "deleted",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "cleanup list",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/list/ja/articles/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": []
+      }
+    }
+  }
+]

@@ -7,6 +7,19 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Manage help center articles with `articles list`, `get`, `create`, `update`,
+  `publish`, `unpublish`, `move` and `delete`, and list locales with
+  `helpdesk locales`. Articles are addressed by tree path or public URL. New articles
+  are drafts, content updates require the revision that was edited, and every write
+  supports `--dry-run`.
+
+### Security
+
+- Refuse empty, `.` and `..` identifiers. They were not escaped, so a command such
+  as `conversations get ..` addressed a different Crisp API route.
+
 ## [0.7.0] - 2026-12-29
 
 ### Added

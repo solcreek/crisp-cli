@@ -78,7 +78,7 @@ export type MockResponse = {
 }
 
 export async function withCrispMock(
-  response: MockResponse | MockResponse[],
+  response: MockResponse | MockResponse[] | ((call: Captured) => MockResponse),
   fn: (dispatcher: Dispatcher) => Promise<void>,
 ): Promise<Captured[]> {
   const responses = Array.isArray(response) ? response : [response]
@@ -90,13 +90,15 @@ export async function withCrispMock(
     pool
       .intercept({ path: () => true, method })
       .reply((opts: MockOpts) => {
-        const current = responses[Math.min(calls.length, responses.length - 1)] ?? responses[0]
-        calls.push({
+        const call = {
           method: String(opts.method ?? method),
           path: String(opts.path ?? ""),
           body: decodeBody(opts.body),
           headers: headerMap(opts.headers),
-        })
+        }
+        const next = responses[Math.min(calls.length, responses.length - 1)] ?? responses[0]
+        const current = typeof next === "function" ? next(call) : next
+        calls.push(call)
         return {
           statusCode: current?.status ?? 500,
           data: current?.json ?? {},

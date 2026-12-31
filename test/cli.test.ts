@@ -31,6 +31,15 @@ const COMMANDS = [
   "read",
   "people get",
   "operators list",
+  "helpdesk locales",
+  "articles list",
+  "articles get",
+  "articles create",
+  "articles update",
+  "articles publish",
+  "articles unpublish",
+  "articles move",
+  "articles delete",
   "listen",
 ]
 
@@ -58,6 +67,8 @@ test("subcommand help exits 0", async () => {
     "read",
     "people",
     "operators",
+    "helpdesk",
+    "articles",
     "listen",
   ]) {
     const io = buffers()

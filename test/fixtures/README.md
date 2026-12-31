@@ -35,6 +35,17 @@ does not affect the captured top-level routing fields. Synthetic test payloads
 are built in test/rtm-reference.ts; no customer data or document sample secrets
 are copied. The optional check:rtm-reference script detects event/tier/scope drift.
 
+helpdesk-exchanges.json is a real recording of the Crisp helpdesk tree API, made on
+2026-12-31 with a website token. One synthetic draft was created, edited, moved and
+deleted in an empty locale; it was never published. The website ID is a placeholder
+and no customer content is included. `helpdesk-fake.test.ts` replays it to keep the
+in-memory `helpdesk-fake.ts` faithful to the API.
+
+helpdesk-publish-exchanges.json is a second recording from the same day, made by running
+the article commands themselves: refused empty publish, update, publish, lookup by URL,
+move, unpublish and delete of one synthetic article that was public for a few seconds.
+Its host, public ID and entity ID are placeholders.
+
 # Independent payload examples
 
 `rtm-payloads.json` is hand-authored synthetic data, independent of the event

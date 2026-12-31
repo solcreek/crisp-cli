@@ -5,15 +5,14 @@ import {
   loadConfig,
   parseTier,
   publicProfileView,
-  resolveCredentials,
   saveConfig,
   selectedProfileName,
   type ConfigFile,
   type Tier,
-  type ResolvedCredentials,
 } from "./config.js"
 import { UsageError } from "./errors.js"
 import { usage } from "./help.js"
+import { assertWritable, clientFrom, credentialsFrom } from "./invocation.js"
 import { readMessage } from "./message-input.js"
 import { writeOut } from "./output.js"
 import { listen, parseEvents } from "./rtm.js"
@@ -224,45 +223,10 @@ export async function listenCommand(io: IO): Promise<number> {
   }
 }
 
-function isReadOnly(io: IO): boolean {
-  return io.flags.readOnly || io.env.CRISPCTL_READ_ONLY === "1"
-}
-
-function clientFrom(io: IO): CrispClient {
-  const creds = credentialsFrom(io)
-  assertComplete(creds)
-  return new CrispClient(
-    {
-      identifier: creds.identifier,
-      key: creds.key,
-      tier: creds.tier,
-      websiteId: creds.websiteId,
-    },
-    io.dispatcher,
-    isReadOnly(io),
-    io.signal,
-  )
-}
-
 function firstSet(env: NodeJS.ProcessEnv, keys: readonly string[]): string | undefined {
   for (const key of keys) {
     const value = env[key]?.trim()
     if (value) return value
   }
   return undefined
-}
-
-function assertWritable(io: IO): void {
-  if (isReadOnly(io)) throw new UsageError("read-only mode: write operations are disabled")
-  io.signal?.throwIfAborted()
-}
-
-function credentialsFrom(io: IO): ResolvedCredentials {
-  return (
-    io.credentials?.resolve(io.flags) ??
-    resolveCredentials(io.env, {
-      profile: io.flags.profile,
-      website: websiteOverride(io.flags),
-    })
-  )
 }

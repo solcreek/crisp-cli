@@ -13,7 +13,14 @@ export type ClientCredentials = {
   websiteId: string
 }
 
+export type ArticlePart = "path" | "content" | "metadata" | "page"
+export type ApiRequest = {
+  method: "POST" | "PUT" | "PATCH" | "DELETE"
+  path: string
+  body?: object
+}
 type Query = Record<string, string | undefined>
+type RequestOptions = { query?: Query; body?: unknown; signal?: AbortSignal }
 
 export class CrispClient {
   constructor(
@@ -36,14 +43,11 @@ export class CrispClient {
   }
 
   getConversation(sessionId: string): Promise<unknown> {
-    return this.request("GET", this.site(`/conversation/${encodeURIComponent(sessionId)}`))
+    return this.request("GET", this.site(`/conversation/${segment(sessionId)}`))
   }
 
   listConversationPages(sessionId: string, page = 1): Promise<unknown> {
-    return this.request(
-      "GET",
-      this.site(`/conversation/${encodeURIComponent(sessionId)}/pages/${page}`),
-    )
+    return this.request("GET", this.site(`/conversation/${segment(sessionId)}/pages/${page}`))
   }
 
   searchConversations(searchQuery: string, page = 1, searchType = "text"): Promise<unknown> {
@@ -56,7 +60,7 @@ export class CrispClient {
   }
 
   listMessages(sessionId: string): Promise<unknown> {
-    return this.request("GET", this.site(`/conversation/${encodeURIComponent(sessionId)}/messages`))
+    return this.request("GET", this.site(`/conversation/${segment(sessionId)}/messages`))
   }
 
   sendOperatorMessage(sessionId: string, kind: "text" | "note", content: string): Promise<unknown> {
@@ -68,41 +72,33 @@ export class CrispClient {
   operatorMessageRequest(sessionId: string, kind: "text" | "note", content: string) {
     return {
       method: "POST",
-      path: this.site(`/conversation/${encodeURIComponent(sessionId)}/message`),
+      path: this.site(`/conversation/${segment(sessionId)}/message`),
       body: { type: kind, from: "operator", origin: "chat", content },
     }
   }
 
   setState(sessionId: string, state: "resolved" | "unresolved"): Promise<unknown> {
-    return this.request(
-      "PATCH",
-      this.site(`/conversation/${encodeURIComponent(sessionId)}/state`),
-      {
-        body: { state },
-      },
-    )
+    return this.request("PATCH", this.site(`/conversation/${segment(sessionId)}/state`), {
+      body: { state },
+    })
   }
 
   assign(sessionId: string, userId: string | null): Promise<unknown> {
-    return this.request(
-      "PATCH",
-      this.site(`/conversation/${encodeURIComponent(sessionId)}/routing`),
-      {
-        body: {
-          assigned: userId === null ? null : { user_id: userId },
-        },
+    return this.request("PATCH", this.site(`/conversation/${segment(sessionId)}/routing`), {
+      body: {
+        assigned: userId === null ? null : { user_id: userId },
       },
-    )
+    })
   }
 
   setSegments(sessionId: string, segments: string[]): Promise<unknown> {
-    return this.request("PATCH", this.site(`/conversation/${encodeURIComponent(sessionId)}/meta`), {
+    return this.request("PATCH", this.site(`/conversation/${segment(sessionId)}/meta`), {
       body: { segments },
     })
   }
 
   markRead(sessionId: string): Promise<unknown> {
-    return this.request("PATCH", this.site(`/conversation/${encodeURIComponent(sessionId)}/read`), {
+    return this.request("PATCH", this.site(`/conversation/${segment(sessionId)}/read`), {
       body: {
         from: "operator",
         origin: "chat",
@@ -112,7 +108,7 @@ export class CrispClient {
 
   async getPerson(idOrEmail: string): Promise<unknown> {
     const peopleId = isEmail(idOrEmail) ? await this.peopleIdForEmail(idOrEmail) : idOrEmail
-    return this.request("GET", this.site(`/people/profile/${encodeURIComponent(peopleId)}`))
+    return this.request("GET", this.site(`/people/profile/${segment(peopleId)}`))
   }
 
   private async peopleIdForEmail(email: string): Promise<string> {
@@ -137,15 +133,74 @@ export class CrispClient {
     return this.request("GET", this.site("/operators/list"))
   }
 
-  private site(suffix: string): string {
-    return `/v1/website/${encodeURIComponent(this.creds.websiteId)}${suffix}`
+  listHelpdeskLocales(): Promise<unknown[]> {
+    return this.listAll(this.site("/helpdesk/locales"))
   }
 
-  private async request(
+  // Without a search, Crisp lists one folder level: subfolders need their own call.
+  listArticleTree(
+    locale: string,
+    query: { sub_path?: string; search_title?: string } = {},
+  ): Promise<unknown[]> {
+    return this.listAll(this.site(`/helpdesk/tree/list/${segment(locale)}/articles`), query)
+  }
+
+  // Only published articles that are not hidden have a public page.
+  listPublicArticles(locale: string): Promise<unknown[]> {
+    return this.listAll(this.site(`/helpdesk/page/list/${segment(locale)}/articles`))
+  }
+
+  // async, so an invalid path rejects: a synchronous throw while other parts are being
+  // fetched in parallel would leave their rejections unhandled.
+  async getArticle(part: ArticlePart, locale: string, path: string): Promise<unknown> {
+    return this.request("GET", this.articlePath(part, locale, path))
+  }
+
+  // Built separately from submit() so --dry-run prints exactly what would be sent.
+  articleRequest(
+    method: ApiRequest["method"],
+    part: ArticlePart,
+    locale: string,
+    path: string,
+    body?: object,
+  ): ApiRequest {
+    return { method, path: this.articlePath(part, locale, path), body }
+  }
+
+  submit(request: ApiRequest): Promise<unknown> {
+    return this.request(request.method, request.path, { body: request.body })
+  }
+
+  private articlePath(part: ArticlePart, locale: string, path: string): string {
+    const segments = path.split("/").map(segment).join("/")
+    return this.site(`/helpdesk/tree/${part}/${segment(locale)}/articles/${segments}`)
+  }
+
+  private site(suffix: string): string {
+    return `/v1/website/${segment(this.creds.websiteId)}${suffix}`
+  }
+
+  private async listAll(path: string, query?: Query): Promise<unknown[]> {
+    const items: unknown[] = []
+    for (let page = 1; ; page++) {
+      const { status, data } = await this.send("GET", `${path}/${page}`, { query })
+      if (!Array.isArray(data))
+        throw new CrispApiError(status, "invalid_json", "helpdesk response was not a list")
+      items.push(...data)
+      // Crisp answers 206 while more pages remain.
+      if (status !== 206 || data.length === 0) return items
+    }
+  }
+
+  private async request(method: string, path: string, opts?: RequestOptions): Promise<unknown> {
+    return (await this.send(method, path, opts)).data
+  }
+
+  private async send(
     method: string,
     path: string,
-    opts?: { query?: Query; body?: unknown; signal?: AbortSignal },
-  ): Promise<unknown> {
+    opts?: RequestOptions,
+  ): Promise<{ status: number; data: unknown }> {
     if (this.readOnly && method !== "GET" && method !== "HEAD") {
       throw new UsageError("read-only mode: write operations are disabled")
     }
@@ -208,8 +263,21 @@ export class CrispClient {
       for (const source of signals) source.removeEventListener("abort", retainTimeout)
     }
 
-    return decodeResponse(text, response.status, response.headers.get("retry-after") ?? undefined)
+    const retryAfter = response.headers.get("retry-after") ?? undefined
+    return { status: response.status, data: decodeResponse(text, response.status, retryAfter) }
   }
+}
+
+// encodeURIComponent leaves dot segments intact and URL parsing then collapses them,
+// so an identifier such as ".." would silently address a different API route.
+function segment(value: string): string {
+  assertSegment(value)
+  return encodeURIComponent(value)
+}
+
+export function assertSegment(value: string): void {
+  if (value === "" || value === "." || value === "..")
+    throw new UsageError("identifiers and path segments cannot be empty, . or ..")
 }
 
 function isEmail(value: string): boolean {

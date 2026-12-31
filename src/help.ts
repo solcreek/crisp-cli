@@ -14,6 +14,17 @@ export const usage = {
   segments: "crispctl segments <session> --set <a,b>",
   read: "crispctl read <session>",
   peopleGet: "crispctl people get <id|email>",
+  articlesList:
+    "crispctl articles list --locale <code> [--search <title>] [--status visible|hidden|draft]",
+  articlesGet: "crispctl articles get <path|url> --locale <code>",
+  articlesCreate:
+    "crispctl articles create <path> --locale <code> --title <title> [--description <text>] [--content-file <path>] [--dry-run]",
+  articlesUpdate:
+    "crispctl articles update <path|url> --locale <code> [--title <title>] [--description <text>] [--content-file <path> --if-revision <revision>] [--dry-run]",
+  articlesPublish: "crispctl articles publish <path|url> --locale <code> [--dry-run]",
+  articlesUnpublish: "crispctl articles unpublish <path|url> --locale <code> [--dry-run]",
+  articlesMove: "crispctl articles move <path|url> --locale <code> --to <path> [--dry-run]",
+  articlesDelete: "crispctl articles delete <path|url> --locale <code> [--dry-run]",
   listen:
     "crispctl listen [--list-events] [--events <a,b>] [--session <id>] [--count <n>] [--timeout <seconds>]",
 } as const
@@ -96,6 +107,65 @@ GET /v1/website/{website_id}/people/profiles/1?search_text=<email>
 and then fetches the people_id whose email matches exactly.
 `,
   "operators list": `GET /v1/website/{website_id}/operators/list
+`,
+  "helpdesk locales": `GET /v1/website/{website_id}/helpdesk/locales/{page}
+Lists every locale with its article counts. Use a returned locale as --locale.
+`,
+  "articles list": `GET /v1/website/{website_id}/helpdesk/tree/list/{locale}/articles/{page}
+Lists every article as {path,title,category,status,featured,updated_at}.
+Crisp lists one folder at a time, so this sends one request per category and section.
+category holds the folder titles. updated_at is null until an article is edited.
+--search sends one request to Crisp's title search instead. Searches matching 250 or
+more articles fail, because Crisp truncates them without notice.
+--status filters the result: draft is unpublished, hidden is published but unlisted.
+Requires website:helpdesk:articles read access.
+`,
+  "articles get": `GET /v1/website/{website_id}/helpdesk/tree/{content,metadata,page}/{locale}/articles/{path}
+Returns the Markdown content with its title, status, public url and revision.
+The article is a tree path from articles list, such as category/section/name.md, or the
+public URL of a visible article, which is looked up in the locale's public pages.
+Pass revision to articles update --if-revision so concurrent edits are not overwritten.
+`,
+  "articles create": `POST /v1/website/{website_id}/helpdesk/tree/path/{locale}/articles/{path}
+PATCH .../tree/metadata/... {"format":"articles","title":"...","description":"..."}
+PUT .../tree/content/... {"content":"..."}
+Creates an unpublished draft. The path is an existing category or section path plus a new
+file name, such as orders/shipping-policy.md. Existing articles are never replaced.
+These are separate requests: if one fails, the error names the steps already applied.
+--dry-run prints {"dry_run":true,"requests":[...]}. It may read from Crisp, never writes,
+and works with --read-only.
+`,
+  "articles update": `PUT /v1/website/{website_id}/helpdesk/tree/content/{locale}/articles/{path} {"content":"..."}
+PATCH .../tree/metadata/... {"format":"articles","title":"...","description":"..."}
+Only the given fields change. Updating a published article changes the live page.
+--content-file replaces the whole Markdown body and requires --if-revision, taken from
+articles get. If the content changed since then, nothing is written.
+Crisp has no conditional write, so an edit made during the command can still be lost.
+Crisp keeps no public history: previous_content in the output is the replaced body.
+If a write fails, the error holds it under recovery, since it may have taken effect.
+--dry-run prints {"dry_run":true,"requests":[...]}. It may read from Crisp, never writes,
+and works with --read-only.
+`,
+  "articles publish": `PATCH /v1/website/{website_id}/helpdesk/tree/metadata/{locale}/articles/{path}
+Body: {"format":"articles","state":{"published":true}}
+Makes the article public at once, unless it is hidden. Crisp refuses empty articles.
+`,
+  "articles unpublish": `PATCH /v1/website/{website_id}/helpdesk/tree/metadata/{locale}/articles/{path}
+Body: {"format":"articles","state":{"published":false}}
+Turns the article back into a draft and takes its public page down. Crisp lets public
+pages be cached for a minute, so the page can stay reachable that long.
+`,
+  "articles move": `PATCH /v1/website/{website_id}/helpdesk/tree/path/{locale}/articles/{path}
+Body: {"action":"move","path":{"to":"<path>"}}
+--to is the complete new path, including the file name, in an existing folder.
+Renaming a published article kept its public URL when checked on 2026-12-31. Moving one
+to another folder was not checked: confirm the URL with articles get.
+`,
+  "articles delete": `DELETE /v1/website/{website_id}/helpdesk/tree/path/{locale}/articles/{path}
+Deletes one draft and prints its previous_title and previous_content. This cannot be undone.
+If the request fails, the error holds both under recovery, since it may have taken effect.
+Published articles are refused: run articles unpublish first. Folders are always refused,
+because Crisp deletes them with everything inside.
 `,
   listen: `Streams message:send, message:received and session:set_state by default.
 --list-events lists the official event catalog, token tiers and scopes without connecting.
