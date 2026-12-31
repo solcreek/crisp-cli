@@ -15,6 +15,11 @@ type Target = { locale: string; path: string; kind: Kind }
 export async function categoriesList(io: IO): Promise<number> {
   const locale = requireArg(io.flags.locale, usage.categoriesList)
   const { articles, folders } = await walkTree(clientFrom(io), locale)
+  const counts = new Map<string, number>()
+  for (const { path } of articles) {
+    const folder = path.split("/").slice(0, -1).join("/")
+    counts.set(folder, (counts.get(folder) ?? 0) + 1)
+  }
   writeOut(
     io.stdout,
     io.flags.json,
@@ -22,7 +27,7 @@ export async function categoriesList(io: IO): Promise<number> {
       path,
       kind: kindOf(path),
       title: category.at(-1),
-      articles: articles.filter((article) => parentOf(article.path) === path).length,
+      articles: counts.get(path) ?? 0,
     })),
   )
   return 0
@@ -123,8 +128,4 @@ async function readMetadata(client: CrispClient, { locale, path, kind }: Target)
 
 function kindOf(path: string): Kind {
   return path.includes("/") ? "section" : "category"
-}
-
-function parentOf(path: string): string {
-  return path.split("/").slice(0, -1).join("/")
 }
