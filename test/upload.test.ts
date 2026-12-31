@@ -274,9 +274,19 @@ test("storage failures are reported without the signed URL", async () => {
   const refused = await upload([file("a.png")], { storage: 403 })
   assert.deepEqual([refused.code, refused.err.status, refused.err.error], [1, 403, "upload_failed"])
   assert.equal(refused.out, undefined)
-  const broken = await upload([file("a.png")], { storage: new Error("socket hang up") })
-  assert.deepEqual([broken.code, broken.err.error], [1, "network_error"])
-  for (const { raw } of [refused, broken]) assert.equal(raw.includes("secret-signature"), false)
+  const broken = await upload([file("a.png")], { storage: new Error(`cannot reach ${SIGNED}`) })
+  // fetch refuses a URL with userinfo, and names the whole URL in its error.
+  const userinfo = await upload([file("a.png")], {
+    events: (id) => [
+      event(id, { url: { resource: STORED, signed: SIGNED.replace("//", "//user:pass@") } }),
+    ],
+  })
+  for (const { code, err } of [broken, userinfo]) {
+    assert.deepEqual([code, err.status, err.error], [1, 0, "network_error"])
+    assert.match(err.message, /could not be sent to storage/)
+  }
+  for (const { raw } of [refused, broken, userinfo])
+    assert.equal(raw.includes("secret-signature"), false)
 })
 
 test("a lost connection asks again with the same id", async () => {

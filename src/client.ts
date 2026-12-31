@@ -183,10 +183,15 @@ export class CrispClient {
   }
 
   // The signed URL is its own authorization: the Crisp token must not reach the storage
-  // host, and errors must not contain the URL.
+  // host, and errors must not contain the URL. Transport errors can quote it.
   async putFile(signedUrl: string, bytes: Uint8Array, type: string): Promise<void> {
     const init = { method: "PUT", headers: { "Content-Type": type }, body: bytes }
-    const { status } = await this.exchange(new URL(signedUrl), init, UPLOAD_TIMEOUT_MS)
+    const { status } = await this.exchange(new URL(signedUrl), init, UPLOAD_TIMEOUT_MS).catch(
+      (error: unknown) => {
+        if (!(error instanceof CrispApiError) || error.status !== 0) throw error
+        throw new CrispApiError(0, "network_error", "the file could not be sent to storage")
+      },
+    )
     if (status >= 400)
       throw new CrispApiError(status, "upload_failed", `storage refused the file: HTTP ${status}`)
   }
