@@ -201,9 +201,6 @@ export class CrispClient {
     path: string,
     opts?: RequestOptions,
   ): Promise<{ status: number; data: unknown }> {
-    if (this.readOnly && method !== "GET" && method !== "HEAD") {
-      throw new UsageError("read-only mode: write operations are disabled")
-    }
     const url = new URL(path, CRISP_ORIGIN)
     for (const [key, value] of Object.entries(opts?.query ?? {})) {
       if (value !== undefined) {
@@ -222,10 +219,28 @@ export class CrispClient {
       headers["Content-Type"] = "application/json"
       body = JSON.stringify(opts.body)
     }
+    const { status, text, retryAfter } = await this.exchange(
+      url,
+      { method, headers, body },
+      20_000,
+      opts?.signal,
+    )
+    return { status, data: decodeResponse(text, status, retryAfter) }
+  }
 
+  // Every request passes through here, so read-only mode has a single gate.
+  private async exchange(
+    url: URL,
+    init: { method: string; headers: Record<string, string>; body?: string | Uint8Array },
+    timeoutMs: number,
+    extraSignal?: AbortSignal,
+  ): Promise<{ status: number; text: string; retryAfter?: string }> {
+    if (this.readOnly && init.method !== "GET" && init.method !== "HEAD") {
+      throw new UsageError("read-only mode: write operations are disabled")
+    }
     let response: Awaited<ReturnType<typeof undiciFetch>> | undefined
     let text: string
-    const signals = [this.signal, opts?.signal, AbortSignal.timeout(20_000)].filter(
+    const signals = [this.signal, extraSignal, AbortSignal.timeout(timeoutMs)].filter(
       (signal): signal is AbortSignal => signal !== undefined,
     )
     const retainTimeout = () => {}
@@ -236,9 +251,7 @@ export class CrispClient {
       const { fetch } = await import("undici")
       signal.throwIfAborted()
       response = await fetch(url, {
-        method,
-        headers,
-        body,
+        ...init,
         redirect: "error",
         dispatcher: this.dispatcher,
         signal,
@@ -262,9 +275,8 @@ export class CrispClient {
       // https://github.com/nodejs/node/issues/57736
       for (const source of signals) source.removeEventListener("abort", retainTimeout)
     }
-
     const retryAfter = response.headers.get("retry-after") ?? undefined
-    return { status: response.status, data: decodeResponse(text, response.status, retryAfter) }
+    return { status: response.status, text, retryAfter }
   }
 }
 
