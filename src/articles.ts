@@ -4,31 +4,22 @@ import { assertSegment, type ApiRequest, type CrispClient } from "./client.js"
 import type { IO } from "./context.js"
 import { CrispApiError, UsageError } from "./errors.js"
 import { usage } from "./help.js"
+import {
+  assertFolderExists,
+  collect,
+  ROOT,
+  statusOf,
+  submitAll,
+  walkTree,
+  type Article,
+  type State,
+  type Step,
+} from "./helpdesk-tree.js"
 import { assertWritable, clientFrom } from "./invocation.js"
 import { readTextFile } from "./message-input.js"
 import { writeOut } from "./output.js"
 
 const STATUSES = ["visible", "hidden", "draft"] as const
-type Status = (typeof STATUSES)[number]
-type State = { published?: boolean; hidden?: boolean; featured?: boolean }
-type Entry = {
-  type: string
-  slug: string
-  title?: string
-  state?: State
-  children?: unknown
-  updated_at?: number | null
-}
-type Folder = { path: string; category: string[] }
-type Article = Folder & {
-  title: string
-  status: Status
-  featured: boolean
-  updated_at: number | null
-}
-
-const ROOT: Folder = { path: "", category: [] }
-const LIST_CONCURRENCY = 4
 // Crisp cut a 253-article result to exactly 250 without reporting more pages.
 const SEARCH_LIMIT = 250
 
@@ -46,7 +37,7 @@ export async function articlesList(io: IO): Promise<number> {
   const client = clientFrom(io)
   const articles =
     title === undefined
-      ? await walkArticles(client, locale)
+      ? (await walkTree(client, locale)).articles
       : await searchArticles(client, locale, title)
   writeOut(
     io.stdout,
@@ -179,39 +170,6 @@ export async function articlesDelete(io: IO, reference?: string): Promise<number
   return submitAll(io, client, [["delete", request]], { path, locale, deleted: true }, recovery)
 }
 
-type Step = [name: string, request: ApiRequest]
-
-async function submitAll(
-  io: IO,
-  client: CrispClient,
-  steps: Step[],
-  result: object,
-  recovery?: object,
-): Promise<number> {
-  if (io.flags.dryRun) {
-    const requests = steps.map(([, request]) => request)
-    writeOut(io.stdout, io.flags.json, { dry_run: true, requests })
-    return 0
-  }
-  const applied: string[] = []
-  for (const [name, request] of steps) {
-    try {
-      await client.submit(request)
-    } catch (error) {
-      if (!(error instanceof CrispApiError)) throw error
-      const progress = applied.length
-        ? ` ("${name}" failed; already applied: ${applied.join(", ")})`
-        : ""
-      const { status, reason, message, retryAfter } = error
-      // Even a failed write may have taken effect, for example when its response timed out.
-      throw new CrispApiError(status, reason, message + progress, retryAfter, recovery)
-    }
-    applied.push(name)
-  }
-  writeOut(io.stdout, io.flags.json, { ...result, ...recovery })
-  return 0
-}
-
 function metadataRequest(
   client: CrispClient,
   locale: string,
@@ -229,22 +187,6 @@ async function contentFlag(io: IO): Promise<string | undefined> {
   const content = await readTextFile(io, io.flags.contentFile, "--content-file")
   if (!content.trim()) throw new UsageError("--content-file is empty, which Crisp rejects")
   return content
-}
-
-async function assertFolderExists(
-  client: CrispClient,
-  locale: string,
-  path: string,
-): Promise<void> {
-  const folder = path.split("/").slice(0, -1).join("/")
-  if (!folder) return
-  try {
-    const entry = parseEntry(await client.getArticle("path", locale, folder))
-    if (entry.type === "directory") return
-  } catch (error) {
-    if (!(error instanceof CrispApiError) || error.status !== 404) throw error
-  }
-  throw new CrispApiError(404, "not_found", `${folder} is not a category or section in ${locale}`)
 }
 
 type Location = { locale: string; path: string }
@@ -310,68 +252,17 @@ function revisionOf(content: string): string {
   return createHash("sha256").update(content).digest("hex").slice(0, 16)
 }
 
-async function walkArticles(client: CrispClient, locale: string): Promise<Article[]> {
-  const articles: Article[] = []
-  const folders = [ROOT]
-  while (folders.length > 0) {
-    const batch = folders.splice(0, LIST_CONCURRENCY)
-    const listings = await Promise.all(
-      batch.map(({ path }) => client.listArticleTree(locale, path ? { sub_path: path } : {})),
-    )
-    for (const [index, folder] of batch.entries())
-      folders.push(...collect(listings[index]!, folder, articles))
-  }
-  return articles
-}
-
 async function searchArticles(
   client: CrispClient,
   locale: string,
   title: string,
 ): Promise<Article[]> {
   const articles: Article[] = []
-  collect(await client.listArticleTree(locale, { search_title: title }), ROOT, articles)
+  const entries = await client.listArticleTree(locale, { search_title: title })
+  collect(entries, ROOT, { articles, folders: [] })
   if (articles.length >= SEARCH_LIMIT)
     throw new UsageError(
       `--search matched ${SEARCH_LIMIT} or more articles and Crisp truncates such results; use a more specific title`,
     )
   return articles
-}
-
-// Appends the articles found below folder and returns subfolders still to be listed.
-function collect(entries: unknown[], folder: Folder, articles: Article[]): Folder[] {
-  const unlisted: Folder[] = []
-  for (const value of entries) {
-    const entry = parseEntry(value)
-    const path = folder.path ? `${folder.path}/${entry.slug}` : entry.slug
-    const title = entry.title ?? entry.slug
-    if (entry.type === "directory") {
-      const child = { path, category: [...folder.category, title] }
-      if (Array.isArray(entry.children)) unlisted.push(...collect(entry.children, child, articles))
-      else unlisted.push(child)
-      continue
-    }
-    articles.push({
-      path,
-      title,
-      category: folder.category,
-      status: statusOf(entry.state),
-      featured: entry.state?.featured === true,
-      updated_at: entry.updated_at ?? null,
-    })
-  }
-  return unlisted
-}
-
-function parseEntry(value: unknown): Entry {
-  const entry = value as Partial<Entry> | null
-  if (typeof entry?.type !== "string" || typeof entry.slug !== "string")
-    throw new CrispApiError(200, "invalid_json", "helpdesk tree entry had no type or slug")
-  return entry as Entry
-}
-
-// Listings give drafts that were never published an empty state.
-function statusOf(state: State | undefined): Status {
-  if (!state?.published) return "draft"
-  return state.hidden ? "hidden" : "visible"
 }
