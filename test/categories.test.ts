@@ -98,11 +98,9 @@ test("categories create makes a category with its metadata", async () => {
       ],
     ],
   )
-  assert.deepEqual(result.helpdesk.folders.get("returns"), {
-    title: "Returns",
-    description: "How to return",
-    image: IMAGE,
-  })
+  const { updated_at, ...folder } = result.helpdesk.folders.get("returns")!
+  assert.equal(typeof updated_at, "number")
+  assert.deepEqual(folder, { title: "Returns", description: "How to return", image: IMAGE })
 })
 
 test("categories create makes a section inside an existing category", async () => {

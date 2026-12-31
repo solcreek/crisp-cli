@@ -15,7 +15,12 @@ type Article = {
   // Assigned once: moving an article keeps its public URL.
   url: string
 }
-type Folder = { title: string; description: string | null; image: string | null }
+type Folder = {
+  title: string
+  description: string | null
+  image: string | null
+  updated_at: number | null
+}
 export type HelpdeskSeed = {
   locale?: string
   // Folder titles by path.
@@ -26,6 +31,9 @@ export type HelpdeskSeed = {
 
 const PUBLIC = "https://help.example.invalid"
 const SEARCH_LIMIT = 250
+const EMPTY_FOLDER: Folder = { title: "", description: null, image: null, updated_at: null }
+const EMPTY_DESCRIPTION =
+  'data.format should be equal to constant, data.description should match pattern "^(.+)$", data.format should be equal to constant, data.format should be equal to constant, data should match exactly one schema in oneOf'
 
 export function publicUrl(locale: string, path: string): string {
   return `${PUBLIC}/${locale}/article/${path.split("/").at(-1)!.replace(/\.md$/, "")}-1abc/`
@@ -36,7 +44,7 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
   const pageSize = seed.pageSize ?? 100
   const folders = new Map<string, Folder>()
   for (const [path, title] of Object.entries(seed.folders ?? {}))
-    folders.set(path, { title, description: null, image: null })
+    folders.set(path, { ...EMPTY_FOLDER, title })
   const articles = new Map<string, Article>()
   for (const [path, article] of Object.entries(seed.articles ?? {}))
     articles.set(path, { ...blank(locale, path), title: path, ...article })
@@ -62,7 +70,7 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
       ordered: false,
       title: folders.get(path)!.title || slugOf(path),
       state: {},
-      updated_at: null,
+      updated_at: folders.get(path)!.updated_at,
     }
   }
   // Source: read-only survey. Plain listings hold one level without children;
@@ -143,8 +151,7 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
     const article = articles.get(path)
     if (kind === "path" && method === "POST") {
       if (article || folders.has(path)) return fail(409, "tree_path_exists")
-      // Source: API reference.
-      if (!path.endsWith(".md")) folders.set(path, { title: "", description: null, image: null })
+      if (!path.endsWith(".md")) folders.set(path, { ...EMPTY_FOLDER, updated_at: Date.now() })
       else articles.set(path, { ...blank(locale, path), updated_at: Date.now() })
       return ok(201, "created", {})
     }
@@ -191,7 +198,7 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
     input: Record<string, unknown>,
   ): MockResponse {
     if (kind === "path" && method === "GET") return ok(200, "resolved", folderEntry(path))
-    // Source: read-only survey.
+    // Unlike the tree entry, folder metadata never shows when it was updated.
     if (kind === "metadata" && method === "GET")
       return ok(
         200,
@@ -200,14 +207,16 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
           ? { format: "sections", title: folder.title, updated_at: null }
           : { format: "categories", ...folder, color: null, icon: null, updated_at: null },
       )
-    // Source for both writes: API reference. Deleting a folder deletes what it holds.
     if (kind === "metadata") {
+      if (input.description === "") return invalid("data", EMPTY_DESCRIPTION)
       if (typeof input.title === "string") folder.title = input.title
       if (typeof input.description === "string") folder.description = input.description
       if (typeof input.image === "string") folder.image = input.image
+      folder.updated_at = Date.now()
       return ok(200, "updated", {})
     }
     if (kind === "path" && method === "DELETE") {
+      // Source: API reference, for a folder that is not empty. Only empty ones were recorded.
       for (const entries of [folders, articles])
         for (const key of entries.keys())
           if (key === path || key.startsWith(`${path}/`)) entries.delete(key)

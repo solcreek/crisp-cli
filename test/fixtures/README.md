@@ -46,6 +46,10 @@ the article commands themselves: refused empty publish, update, publish, lookup 
 move, unpublish and delete of one synthetic article that was public for a few seconds.
 Its host, public ID and entity ID are placeholders.
 
+helpdesk-category-exchanges.json is a third recording from that day, made with the category
+commands: one synthetic category and section were created, updated, refused deletion while
+they held anything, and deleted empty. The image URL is a placeholder.
+
 # Independent payload examples
 
 `rtm-payloads.json` is hand-authored synthetic data, independent of the event
