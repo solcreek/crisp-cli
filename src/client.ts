@@ -271,9 +271,13 @@ export class CrispClient {
 // encodeURIComponent leaves dot segments intact and URL parsing then collapses them,
 // so an identifier such as ".." would silently address a different API route.
 function segment(value: string): string {
+  assertSegment(value)
+  return encodeURIComponent(value)
+}
+
+export function assertSegment(value: string): void {
   if (value === "" || value === "." || value === "..")
     throw new UsageError("identifiers and path segments cannot be empty, . or ..")
-  return encodeURIComponent(value)
 }
 
 function isEmail(value: string): boolean {

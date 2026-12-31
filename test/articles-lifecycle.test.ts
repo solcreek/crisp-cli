@@ -113,6 +113,8 @@ test("lifecycle commands require a reference, a locale and a valid destination",
     ["articles", "move", LIVE, ...EN],
     ["articles", "move", LIVE, ...EN, "--to", "orders"],
     ["articles", "move", LIVE, ...EN, "--to", "orders/../a.md"],
+    ["articles", "move", LIVE, ...EN, "--to", "/a.md"],
+    ["articles", "move", LIVE, ...EN, "--to", "orders//a.md"],
   ]) {
     const result = await helpdeskRun(argv)
     assert.equal(result.code, 2, argv.join(" "))

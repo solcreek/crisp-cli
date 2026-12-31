@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { requireArg } from "./args.js"
-import type { ApiRequest, CrispClient } from "./client.js"
+import { assertSegment, type ApiRequest, type CrispClient } from "./client.js"
 import type { IO } from "./context.js"
 import { CrispApiError, UsageError } from "./errors.js"
 import { usage } from "./help.js"
@@ -266,6 +266,8 @@ function pageKey(url: string): string | undefined {
 function articlePath(path: string): string {
   if (!path.endsWith(".md"))
     throw new UsageError("article path must end in .md, as shown by articles list")
+  // A move destination travels in the body, so building the URL does not check it.
+  path.split("/").forEach(assertSegment)
   return path
 }
 
