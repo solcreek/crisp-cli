@@ -74,6 +74,7 @@ async function requestTarget(io: IO, request: ApiRequest, id: string): Promise<T
   lifecycle.setDeadline(UPLOAD_URL_TIMEOUT_SECONDS)
   let target: Target | undefined
   let failure: unknown
+  let pending: AbortController | undefined
   try {
     await listen(client, creds, {
       events: [UPLOAD_EVENT],
@@ -81,8 +82,13 @@ async function requestTarget(io: IO, request: ApiRequest, id: string): Promise<T
       socketFactory: io.socketFactory,
       // Ask only once subscribed, or the answer could be missed. A reconnect asks again.
       onStatus: ({ status }) => {
+        pending?.abort()
         if (status !== "authenticated") return
-        client.submit(request).catch((error: unknown) => {
+        const current = new AbortController()
+        pending = current
+        client.submit(request, current.signal).catch((error: unknown) => {
+          // Cancelled because a reconnect, the URL or the deadline came first.
+          if (current.signal.aborted) return
           failure = error
           lifecycle.cancel()
         })
@@ -94,6 +100,7 @@ async function requestTarget(io: IO, request: ApiRequest, id: string): Promise<T
       },
     })
   } finally {
+    pending?.abort()
     lifecycle.dispose()
   }
   if (target) return target

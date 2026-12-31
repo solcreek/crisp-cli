@@ -168,8 +168,8 @@ export class CrispClient {
     return { method, path: this.articlePath(part, locale, path), body }
   }
 
-  submit(request: ApiRequest): Promise<unknown> {
-    return this.request(request.method, request.path, { body: request.body })
+  submit(request: ApiRequest, signal?: AbortSignal): Promise<unknown> {
+    return this.request(request.method, request.path, { body: request.body, signal })
   }
 
   // Crisp answers with 202 and delivers the signed URL as an RTM event with the same id.

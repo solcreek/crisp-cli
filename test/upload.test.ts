@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after, test } from "node:test"
 import type { Socket } from "socket.io-client"
-import type { MockAgent } from "undici"
+import type { Dispatcher, MockAgent } from "undici"
 import { run } from "../src/cli.js"
 import {
   buffers,
@@ -33,7 +33,10 @@ function file(name: string, bytes: Buffer | string = PNG): string {
 }
 
 type Put = { path: string; headers: Record<string, string>; body: Buffer }
+type Held = { id: string; socket: TestSocket; aborted: boolean; fail: () => void }
 type Options = {
+  // Called for the first URL request, which then stays unanswered unless the test fails it.
+  holdFirst?: (request: Held) => void
   // The events that Crisp sends once it accepted the request with this id.
   events?: (id: string, attempt: number) => unknown[]
   generate?: MockResponse
@@ -96,7 +99,9 @@ async function upload(argv: string[], options: Options = {}) {
       code = await run(["helpdesk", "upload", ...argv, "--json"], {
         ...io,
         env,
-        dispatcher,
+        dispatcher: options.holdFirst
+          ? holdFirst(dispatcher, () => sockets.at(-1)!, options.holdFirst)
+          : dispatcher,
         signal: options.signal,
         socketFactory: () => {
           const socket = new TestSocket((payload, self) => {
@@ -124,6 +129,35 @@ async function upload(argv: string[], options: Options = {}) {
   } finally {
     removeHome(env)
   }
+}
+
+function holdFirst(
+  dispatcher: Dispatcher,
+  socket: () => TestSocket,
+  onHeld: (request: Held) => void,
+): Dispatcher {
+  let done = false
+  const dispatch: Dispatcher["dispatch"] = (opts, handler) => {
+    if (done || opts.path !== GENERATE) return dispatcher.dispatch(opts, handler)
+    done = true
+    const held: Held = {
+      id: JSON.parse(String(opts.body)).id,
+      socket: socket(),
+      aborted: false,
+      fail: () => {
+        if (!held.aborted) handler.onError!(new Error("late failure"))
+      },
+    }
+    handler.onConnect!((error) => {
+      held.aborted = true
+      handler.onError!(error ?? new Error("aborted"))
+    })
+    onHeld(held)
+    return true
+  }
+  return new Proxy(dispatcher, {
+    get: (target, key) => (key === "dispatch" ? dispatch : Reflect.get(target, key, target)),
+  })
 }
 
 test("helpdesk upload stores the file and prints its public URL", async () => {
@@ -307,6 +341,46 @@ test("a lost connection asks again with the same id", async () => {
   assert.equal(ids.length, 2)
   assert.equal(ids[0], ids[1])
   assert.equal(result.puts.length, 1)
+})
+
+test("a late failure from before a reconnect does not end the upload", async () => {
+  let first: Held | undefined
+  const result = await upload([file("a.png")], {
+    holdFirst: (request) => {
+      first = request
+      setImmediate(() => request.socket.receive("disconnect"))
+    },
+    events: (id) => {
+      first!.fail()
+      return [event(id)]
+    },
+  })
+  assert.equal(result.code, 0, result.raw)
+  assert.equal(result.sockets.length, 2)
+  assert.equal((result.requests[0]!.body as { id: string }).id, first!.id)
+  assert.equal(first!.aborted, true)
+})
+
+test("an unanswered URL request is cancelled at the deadline and once the URL arrives", async (t) => {
+  let request: Held | undefined
+  const early = await upload([file("a.png")], {
+    holdFirst: (held) => {
+      request = held
+      setImmediate(() => held.socket.receive(EVENT, event(held.id)))
+    },
+  })
+  assert.equal(early.code, 0, early.raw)
+  assert.equal(request!.aborted, true)
+
+  t.mock.timers.enable({ apis: ["setTimeout"] })
+  const late = await upload([file("a.png")], {
+    holdFirst: (held) => {
+      request = held
+      setImmediate(() => t.mock.timers.tick(30_000))
+    },
+  })
+  assert.deepEqual([late.code, late.err.error], [1, "timeout"])
+  assert.equal(request!.aborted, true)
 })
 
 test("the command stops when Crisp sends no URL in time", async (t) => {
