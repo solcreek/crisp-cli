@@ -139,6 +139,8 @@ Returns {path,kind,title,description,image,color,icon}. Sections only have a tit
 PATCH .../tree/metadata/... {"format":"categories","title":"...","description":"...","image":"..."}
 The path is one new name for a category, such as orders, or an existing category plus a
 new name for a section, such as orders/delivery. --description and --image need a category.
+A new category is public at once, even while it is empty: it showed on the help center home
+page when checked on 2026-12-31. Create it when its articles are ready to publish.
 These are separate requests: if one fails, the error names the steps already applied.
 --dry-run prints {"dry_run":true,"requests":[...]}. It may read from Crisp, never writes,
 and works with --read-only.
@@ -146,7 +148,7 @@ and works with --read-only.
   "categories update": `PATCH /v1/website/{website_id}/helpdesk/tree/metadata/{locale}/articles/{path}
 Body: {"format":"categories","title":"...","description":"...","image":"..."}
 Only the given fields change, and the public help center shows them.
-Sections use the format sections and only have a title.
+Sections use the format sections and only have a title. Crisp cannot clear a description.
 `,
   "categories delete": `DELETE /v1/website/{website_id}/helpdesk/tree/path/{locale}/articles/{path}
 Deletes one empty category or section and prints its previous_metadata.

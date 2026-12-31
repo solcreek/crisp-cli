@@ -138,9 +138,6 @@ test("categories update changes only the given fields", async () => {
   assert.deepEqual(image.writes[0]!.body, { format: "categories", image: IMAGE })
   assert.equal(image.helpdesk.folders.get("orders")!.title, "Orders & billing")
 
-  const cleared = await helpdeskRun(["categories", "update", "orders", ...EN, "--description", ""])
-  assert.deepEqual(cleared.writes[0]!.body, { format: "categories", description: "" })
-
   const section = await helpdeskRun([
     "categories",
     "update",
@@ -224,6 +221,7 @@ test("category paths and flags are validated before any request", async () => {
     [["update", "a/b", ...EN, "--image", IMAGE], /a section only has a title/],
     [["update", "orders", ...EN], /usage: crispctl categories update/],
     [["update", "orders", ...EN, "--title", ""], /usage: crispctl categories update/],
+    [["update", "orders", ...EN, "--description", ""], /not clear it/],
     [["update", "orders", ...EN, "--image", "orders.png"], /must be an http/],
     [["update", "orders", ...EN, "--image", "https://"], /must be an http/],
     [["update", "orders", ...EN, "--image", "file:///etc/passwd"], /must be an http/],

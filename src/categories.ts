@@ -72,7 +72,7 @@ export async function categoriesDelete(io: IO, rawPath?: string): Promise<number
     throw new CrispApiError(
       409,
       "category_not_empty",
-      `${path} still holds ${length} articles or sections; move or delete them first`,
+      `${path} is not empty (articles or sections inside: ${length}); move or delete them first`,
     )
   const request = client.articleRequest("DELETE", "path", locale, path)
   const result = { path, kind, locale, deleted: true }
@@ -96,6 +96,8 @@ function metadataStep(io: IO, client: CrispClient, target: Target, title?: strin
   const { locale, path, kind } = target
   if (kind === "section" && (description !== undefined || image !== undefined))
     throw new UsageError("a section only has a title; --description and --image need a category")
+  if (description !== undefined && !description.trim())
+    throw new UsageError("--description cannot be empty: Crisp can replace it but not clear it")
   if (image !== undefined && !(URL.canParse(image) && /^https?:\/\//i.test(image)))
     throw new UsageError("--image must be an http:// or https:// URL")
   const body = { format: FORMATS[kind], title, description, image }

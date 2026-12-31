@@ -226,7 +226,10 @@ as `orders/returns`. The same `categories` commands manage both.
 - **`delete` only accepts an empty category or section.** Crisp deletes a folder with
   everything inside, so one that holds any article, draft or section is refused. Crisp has
   no conditional delete: an article added while the command runs is deleted with it.
-- `update` changes the public help center at once. Sections only have a title.
+- **A new category is public at once, even while it is empty.** It showed on the help
+  center home page when checked on 2026-12-31. Create it when its articles are ready.
+- `update` also changes the public help center at once. Sections only have a title, and
+  Crisp can replace a category's description but not clear it.
 - `--image` takes a public URL, such as one printed by `helpdesk upload`.
 - Moving and reordering categories, and their color and icon, are not supported yet.
 
