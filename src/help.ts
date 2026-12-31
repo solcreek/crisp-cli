@@ -14,6 +14,7 @@ export const usage = {
   segments: "crispctl segments <session> --set <a,b>",
   read: "crispctl read <session>",
   peopleGet: "crispctl people get <id|email>",
+  helpdeskUpload: "crispctl helpdesk upload <image> [--dry-run]",
   articlesList:
     "crispctl articles list --locale <code> [--search <title>] [--status visible|hidden|draft]",
   articlesGet: "crispctl articles get <path|url> --locale <code>",
@@ -110,6 +111,13 @@ and then fetches the people_id whose email matches exactly.
 `,
   "helpdesk locales": `GET /v1/website/{website_id}/helpdesk/locales/{page}
 Lists every locale with its article counts. Use a returned locale as --locale.
+`,
+  "helpdesk upload": `POST /v1/bucket/url/generate, then PUT to the signed URL from the RTM event
+bucket:url:helpdesk:generated. Prints {"url","markdown","name","type","size"}; paste
+markdown into an article. Accepts PNG, JPEG, GIF and WebP files up to 12 MB.
+The file is public to anyone with its URL, and Crisp documents no way to delete it.
+--dry-run checks the file and prints the first request without connecting.
+Requires bucket:url write access.
 `,
   "articles list": `GET /v1/website/{website_id}/helpdesk/tree/list/{locale}/articles/{page}
 Lists every article as {path,title,category,status,featured,updated_at}.

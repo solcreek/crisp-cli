@@ -24,33 +24,10 @@ import {
   withCrispMock,
 } from "./support.js"
 import { BodyDispatcher } from "./body-dispatcher.js"
+import { TestSocket } from "./test-socket.js"
 
 const creds: ClientCredentials = { ...FIXTURE, tier: "website" }
 const endpoint = { socket: { app: "wss://relay.crisp.chat/socket.io/?region=test" } }
-class TestSocket extends EventEmitter {
-  closed = false
-  constructor(readonly authenticate: (payload: any, socket: TestSocket) => void) {
-    super()
-  }
-  override emit(event: string, ...args: any[]): boolean {
-    assert.equal(event, "authentication")
-    this.authenticate(args[0], this)
-    return true
-  }
-  receive(event: string, payload?: unknown): void {
-    super.emit(event, payload)
-  }
-  connect(): this {
-    queueMicrotask(() => {
-      if (!this.closed) this.receive("connect")
-    })
-    return this
-  }
-  disconnect(): this {
-    this.closed = true
-    return this
-  }
-}
 function harness(authenticate: (payload: any, socket: TestSocket) => void) {
   const sockets: TestSocket[] = []
   const factory: SocketFactory = (url, opts) => {

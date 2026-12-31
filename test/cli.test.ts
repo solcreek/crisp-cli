@@ -32,6 +32,7 @@ const COMMANDS = [
   "people get",
   "operators list",
   "helpdesk locales",
+  "helpdesk upload",
   "articles list",
   "articles get",
   "articles create",

@@ -5,6 +5,7 @@ import type { Tier } from "./config.js"
 import { version } from "./version.js"
 
 export const CRISP_ORIGIN = "https://api.crisp.chat"
+const UPLOAD_TIMEOUT_MS = 120_000
 
 export type ClientCredentials = {
   identifier: string
@@ -167,8 +168,32 @@ export class CrispClient {
     return { method, path: this.articlePath(part, locale, path), body }
   }
 
-  submit(request: ApiRequest): Promise<unknown> {
-    return this.request(request.method, request.path, { body: request.body })
+  submit(request: ApiRequest, signal?: AbortSignal): Promise<unknown> {
+    return this.request(request.method, request.path, { body: request.body, signal })
+  }
+
+  // Crisp answers with 202 and delivers the signed URL as an RTM event with the same id.
+  uploadUrlRequest(id: string, file: { name: string; type: string; size: number }): ApiRequest {
+    const resource = { type: "website", id: this.creds.websiteId }
+    return {
+      method: "POST",
+      path: "/v1/bucket/url/generate",
+      body: { namespace: "helpdesk", id, file, resource },
+    }
+  }
+
+  // The signed URL is its own authorization: the Crisp token must not reach the storage
+  // host, and errors must not contain the URL. Transport errors can quote it.
+  async putFile(signedUrl: string, bytes: Uint8Array, type: string): Promise<void> {
+    const init = { method: "PUT", headers: { "Content-Type": type }, body: bytes }
+    const { status } = await this.exchange(new URL(signedUrl), init, UPLOAD_TIMEOUT_MS).catch(
+      (error: unknown) => {
+        if (!(error instanceof CrispApiError) || error.status !== 0) throw error
+        throw new CrispApiError(0, "network_error", "the file could not be sent to storage")
+      },
+    )
+    if (status >= 400)
+      throw new CrispApiError(status, "upload_failed", `storage refused the file: HTTP ${status}`)
   }
 
   private articlePath(part: ArticlePart, locale: string, path: string): string {
@@ -201,9 +226,6 @@ export class CrispClient {
     path: string,
     opts?: RequestOptions,
   ): Promise<{ status: number; data: unknown }> {
-    if (this.readOnly && method !== "GET" && method !== "HEAD") {
-      throw new UsageError("read-only mode: write operations are disabled")
-    }
     const url = new URL(path, CRISP_ORIGIN)
     for (const [key, value] of Object.entries(opts?.query ?? {})) {
       if (value !== undefined) {
@@ -222,10 +244,28 @@ export class CrispClient {
       headers["Content-Type"] = "application/json"
       body = JSON.stringify(opts.body)
     }
+    const { status, text, retryAfter } = await this.exchange(
+      url,
+      { method, headers, body },
+      20_000,
+      opts?.signal,
+    )
+    return { status, data: decodeResponse(text, status, retryAfter) }
+  }
 
+  // Every request passes through here, so read-only mode has a single gate.
+  private async exchange(
+    url: URL,
+    init: { method: string; headers: Record<string, string>; body?: string | Uint8Array },
+    timeoutMs: number,
+    extraSignal?: AbortSignal,
+  ): Promise<{ status: number; text: string; retryAfter?: string }> {
+    if (this.readOnly && init.method !== "GET" && init.method !== "HEAD") {
+      throw new UsageError("read-only mode: write operations are disabled")
+    }
     let response: Awaited<ReturnType<typeof undiciFetch>> | undefined
     let text: string
-    const signals = [this.signal, opts?.signal, AbortSignal.timeout(20_000)].filter(
+    const signals = [this.signal, extraSignal, AbortSignal.timeout(timeoutMs)].filter(
       (signal): signal is AbortSignal => signal !== undefined,
     )
     const retainTimeout = () => {}
@@ -236,9 +276,7 @@ export class CrispClient {
       const { fetch } = await import("undici")
       signal.throwIfAborted()
       response = await fetch(url, {
-        method,
-        headers,
-        body,
+        ...init,
         redirect: "error",
         dispatcher: this.dispatcher,
         signal,
@@ -262,9 +300,8 @@ export class CrispClient {
       // https://github.com/nodejs/node/issues/57736
       for (const source of signals) source.removeEventListener("abort", retainTimeout)
     }
-
     const retryAfter = response.headers.get("retry-after") ?? undefined
-    return { status: response.status, data: decodeResponse(text, response.status, retryAfter) }
+    return { status: response.status, text, retryAfter }
   }
 }
 
