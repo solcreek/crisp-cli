@@ -151,12 +151,14 @@ Makes the article public at once, unless it is hidden. Crisp refuses empty artic
 `,
   "articles unpublish": `PATCH /v1/website/{website_id}/helpdesk/tree/metadata/{locale}/articles/{path}
 Body: {"format":"articles","state":{"published":false}}
-Turns the article back into a draft and takes its public page down.
+Turns the article back into a draft and takes its public page down. Crisp lets public
+pages be cached for a minute, so the page can stay reachable that long.
 `,
   "articles move": `PATCH /v1/website/{website_id}/helpdesk/tree/path/{locale}/articles/{path}
 Body: {"action":"move","path":{"to":"<path>"}}
 --to is the complete new path, including the file name, in an existing folder.
-The public URL of a published article may change: check it with articles get.
+Renaming a published article kept its public URL when checked on 2026-12-31. Moving one
+to another folder was not checked: confirm the URL with articles get.
 `,
   "articles delete": `DELETE /v1/website/{website_id}/helpdesk/tree/path/{locale}/articles/{path}
 Deletes one draft and prints its previous_title and previous_content. This cannot be undone.

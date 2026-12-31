@@ -186,7 +186,8 @@ as printed by `articles list`. Commands also accept the public URL of a visible 
 except `create`. `--locale` is always required; `helpdesk locales` lists the choices.
 
 - **Changes to a published article are live at once.** `create` always makes a draft;
-  only `publish` makes it public.
+  only `publish` makes it public. Crisp lets public pages be cached for a minute, so an
+  update or `unpublish` can take that long to show.
 - **Content is replaced as a whole**, and only if it still has the `--if-revision` you
   edited. Crisp has no conditional write, so an edit made while the command runs can
   still be lost. `update` prints the replaced body as `previous_content`.
@@ -194,7 +195,8 @@ except `create`. `--locale` is always required; `helpdesk locales` lists the cho
   holds the deleted title and content.
 - `create` and `update` can take several requests. If one fails, the error names the
   steps already applied.
-- A `move` may change the public URL of a published article. Check it with `articles get`.
+- Renaming a published article with `move` kept its public URL when checked on 2026-12-31.
+  Moving one to another folder was not checked: confirm the URL with `articles get`.
 - `--dry-run` prints `{"dry_run":true,"requests":[...]}` for any of these writes. It may
   read from Crisp to resolve and check the article, never writes, and works in read-only mode.
 
