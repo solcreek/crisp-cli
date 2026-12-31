@@ -162,7 +162,13 @@ export async function articlesDelete(io: IO, reference?: string): Promise<number
   // Crisp deletes folders recursively. Reading content first fails for anything but a file.
   const previous_content = await readContent(client, locale, path)
   const { title: previous_title, state } = await readMetadata(client, locale, path)
-  if (state?.published)
+  if (typeof state?.published !== "boolean")
+    throw new CrispApiError(
+      200,
+      "invalid_json",
+      "article metadata had no publication state, so nothing was deleted",
+    )
+  if (state.published)
     throw new CrispApiError(
       409,
       "article_published",

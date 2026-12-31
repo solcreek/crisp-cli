@@ -96,12 +96,23 @@ test("a delete aimed at another route by dot segments is refused before any requ
   assert.deepEqual([result.code, result.calls.length], [2, 0])
 })
 
-test("articles delete stops when the publication state is unreadable", async () => {
-  const result = await helpdeskRun(["articles", "delete", DRAFT, ...EN], {
-    intercept: ({ path }) =>
-      path.includes("/tree/metadata/") ? { status: 200, json: okEnvelope(null) } : undefined,
-  })
-  assert.deepEqual([result.code, result.err.error, result.writes.length], [1, "invalid_json", 0])
+test("articles delete requires an explicit unpublished state", async () => {
+  for (const metadata of [
+    null,
+    { title: "A" },
+    { title: "A", state: null },
+    { title: "A", state: {} },
+    { title: "A", state: { published: null } },
+    { title: "A", state: { published: "false" } },
+  ]) {
+    const result = await helpdeskRun(["articles", "delete", DRAFT, ...EN], {
+      intercept: ({ path }) =>
+        path.includes("/tree/metadata/") ? { status: 200, json: okEnvelope(metadata) } : undefined,
+    })
+    const label = JSON.stringify(metadata)
+    assert.deepEqual([result.code, result.err.error], [1, "invalid_json"], label)
+    assert.equal(result.writes.length, 0, label)
+  }
 })
 
 test("lifecycle commands require a reference, a locale and a valid destination", async () => {
