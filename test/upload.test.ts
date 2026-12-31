@@ -201,7 +201,9 @@ test("a file that cannot be uploaded is refused before any request", async () =>
   for (const [argv, message] of [
     [[], /missing required argument 'image'/],
     [[join(dir, "missing.png")], /cannot read image: ENOENT/],
-    [[dir], /cannot read image: EISDIR/],
+    [[dir], /image must be a regular file/],
+    // Reads as empty; /dev/zero or a FIFO would never end.
+    [["/dev/null"], /image must be a regular file/],
     [[file("empty.png", "")], /must be a PNG, JPEG, GIF or WebP/],
     [[file("page.png", "<svg onload=alert(1)>")], /must be a PNG, JPEG, GIF or WebP/],
     [[file("sound.webp", "RIFF1234WAVEfmt ")], /must be a PNG, JPEG, GIF or WebP/],

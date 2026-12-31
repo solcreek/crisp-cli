@@ -42,8 +42,10 @@ export async function helpdeskUpload(io: IO, rawPath?: string): Promise<number> 
 async function readImage(path: string): Promise<Image> {
   let bytes: Buffer
   try {
-    if ((await stat(path)).size > MAX_BYTES)
-      throw new UsageError(`image must be at most ${MAX_BYTES} bytes`)
+    const info = await stat(path)
+    // Devices and pipes report no size and may never end.
+    if (!info.isFile()) throw new UsageError("image must be a regular file")
+    if (info.size > MAX_BYTES) throw new UsageError(`image must be at most ${MAX_BYTES} bytes`)
     bytes = await readFile(path)
   } catch (error) {
     if (error instanceof UsageError) throw error
