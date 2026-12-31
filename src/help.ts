@@ -15,6 +15,13 @@ export const usage = {
   read: "crispctl read <session>",
   peopleGet: "crispctl people get <id|email>",
   helpdeskUpload: "crispctl helpdesk upload <image> [--dry-run]",
+  categoriesList: "crispctl categories list --locale <code>",
+  categoriesGet: "crispctl categories get <path> --locale <code>",
+  categoriesCreate:
+    "crispctl categories create <path> --locale <code> --title <title> [--description <text>] [--image <url>] [--dry-run]",
+  categoriesUpdate:
+    "crispctl categories update <path> --locale <code> [--title <title>] [--description <text>] [--image <url>] [--dry-run]",
+  categoriesDelete: "crispctl categories delete <path> --locale <code> [--dry-run]",
   articlesList:
     "crispctl articles list --locale <code> [--search <title>] [--status visible|hidden|draft]",
   articlesGet: "crispctl articles get <path|url> --locale <code>",
@@ -118,6 +125,36 @@ markdown into an article. Accepts PNG, JPEG, GIF and WebP files up to 12 MB.
 The file is public to anyone with its URL, and Crisp documents no way to delete it.
 --dry-run checks the file and prints the first request without connecting.
 Requires bucket:url write access.
+`,
+  "categories list": `GET /v1/website/{website_id}/helpdesk/tree/list/{locale}/articles/{page}
+Lists every category and section as {path,kind,title,articles}. A section is a folder
+inside a category, with a path such as orders/delivery. articles counts the articles
+directly inside, drafts included. Sends one request per category and section.
+Requires website:helpdesk:articles read access.
+`,
+  "categories get": `GET /v1/website/{website_id}/helpdesk/tree/metadata/{locale}/articles/{path}
+Returns {path,kind,title,description,image,color,icon}. Sections only have a title.
+`,
+  "categories create": `POST /v1/website/{website_id}/helpdesk/tree/path/{locale}/articles/{path}
+PATCH .../tree/metadata/... {"format":"categories","title":"...","description":"...","image":"..."}
+The path is one new name for a category, such as orders, or an existing category plus a
+new name for a section, such as orders/delivery. --description and --image need a category.
+A new category is public at once, even while it is empty: it showed on the help center home
+page when checked on 2026-12-31. Create it when its articles are ready to publish.
+These are separate requests: if one fails, the error names the steps already applied.
+--dry-run prints {"dry_run":true,"requests":[...]}. It may read from Crisp, never writes,
+and works with --read-only.
+`,
+  "categories update": `PATCH /v1/website/{website_id}/helpdesk/tree/metadata/{locale}/articles/{path}
+Body: {"format":"categories","title":"...","description":"...","image":"..."}
+Only the given fields change, and the public help center shows them.
+Sections use the format sections and only have a title. Crisp cannot clear a description.
+`,
+  "categories delete": `DELETE /v1/website/{website_id}/helpdesk/tree/path/{locale}/articles/{path}
+Deletes one empty category or section and prints its previous_metadata.
+Crisp deletes a folder with everything inside, so one that holds any article, draft or
+section is refused. Crisp has no conditional delete: an article added to the folder during
+the command is deleted with it.
 `,
   "articles list": `GET /v1/website/{website_id}/helpdesk/tree/list/{locale}/articles/{page}
 Lists every article as {path,title,category,status,featured,updated_at}.

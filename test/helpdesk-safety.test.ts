@@ -4,8 +4,8 @@ import { COMMAND_NOTES } from "../src/help.js"
 import { helpdeskRun } from "./articles-support.js"
 
 const EN = ["--locale", "en"]
-const READS = ["articles list", "articles get"]
-// Every article command that writes. The first test fails when one is missing here.
+const READS = ["articles list", "articles get", "categories list", "categories get"]
+// Every article and category command that writes. The first test fails when one is missing here.
 const WRITES: Record<string, { argv: string[]; stdin?: string }> = {
   "articles create": {
     argv: ["orders/new.md", ...EN, "--title", "New", "--content-file", "-"],
@@ -19,6 +19,9 @@ const WRITES: Record<string, { argv: string[]; stdin?: string }> = {
   "articles unpublish": { argv: ["orders/refunds.md", ...EN] },
   "articles move": { argv: ["orders/refunds.md", ...EN, "--to", "orders/delivery/moved.md"] },
   "articles delete": { argv: ["orders/delivery/shipping.md", ...EN] },
+  "categories create": { argv: ["orders/returns", ...EN, "--title", "Returns"] },
+  "categories update": { argv: ["orders", ...EN, "--title", "Orders", "--description", "New"] },
+  "categories delete": { argv: ["empty", ...EN] },
 }
 
 async function argvFor(command: string): Promise<string[]> {
@@ -28,8 +31,10 @@ async function argvFor(command: string): Promise<string[]> {
   return [...argv, "--if-revision", out.revision]
 }
 
-test("the safety tests cover every article command", () => {
-  const documented = Object.keys(COMMAND_NOTES).filter((path) => path.startsWith("articles "))
+test("the safety tests cover every article and category command", () => {
+  const documented = Object.keys(COMMAND_NOTES).filter((path) =>
+    /^(articles|categories) /.test(path),
+  )
   assert.deepEqual([...READS, ...Object.keys(WRITES)].sort(), documented.sort())
 })
 
@@ -66,7 +71,7 @@ for (const [command, { stdin }] of Object.entries(WRITES)) {
   })
 }
 
-test("the request layer refuses article writes from a read-only client", async () => {
+test("the request layer refuses helpdesk writes from a read-only client", async () => {
   const { CrispClient } = await import("../src/client.js")
   const { FIXTURE, withCrispMock } = await import("./support.js")
   const calls = await withCrispMock({ status: 200, json: {} }, async (dispatcher) => {

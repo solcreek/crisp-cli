@@ -22,6 +22,7 @@ const undated = (value: unknown): unknown =>
 for (const [name, count] of [
   ["helpdesk-exchanges.json", 40],
   ["helpdesk-publish-exchanges.json", 33],
+  ["helpdesk-category-exchanges.json", 45],
 ] as const) {
   test(`the fake helpdesk answers every recorded exchange in ${name} identically`, () => {
     const exchanges = load(name)
@@ -33,6 +34,6 @@ for (const [name, count] of [
       assert.equal(actual.status, response.status, step)
       assert.deepEqual(undated(actual.json), undated(response.body), step)
     }
-    assert.equal(helpdesk.articles.size, 0)
+    assert.deepEqual([helpdesk.articles.size, helpdesk.folders.size], [0, 0])
   })
 }

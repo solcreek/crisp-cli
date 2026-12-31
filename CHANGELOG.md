@@ -11,6 +11,9 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Upload an image for help center articles with `helpdesk upload`, which prints its
   public URL and the Markdown to paste into an article.
+- Manage help center categories and sections with `categories list`, `get`, `create`,
+  `update` and `delete`. Only empty ones can be deleted, because Crisp deletes a folder
+  with everything inside.
 
 ## [0.8.0] - 2026-12-31
 
