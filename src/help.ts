@@ -14,6 +14,8 @@ export const usage = {
   segments: "crispctl segments <session> --set <a,b>",
   read: "crispctl read <session>",
   peopleGet: "crispctl people get <id|email>",
+  articlesList:
+    "crispctl articles list --locale <code> [--search <title>] [--status visible|hidden|draft]",
   listen:
     "crispctl listen [--list-events] [--events <a,b>] [--session <id>] [--count <n>] [--timeout <seconds>]",
 } as const
@@ -96,6 +98,18 @@ GET /v1/website/{website_id}/people/profiles/1?search_text=<email>
 and then fetches the people_id whose email matches exactly.
 `,
   "operators list": `GET /v1/website/{website_id}/operators/list
+`,
+  "helpdesk locales": `GET /v1/website/{website_id}/helpdesk/locales/{page}
+Lists every locale with its article counts. Use a returned locale as --locale.
+`,
+  "articles list": `GET /v1/website/{website_id}/helpdesk/tree/list/{locale}/articles/{page}
+Lists every article as {path,title,category,status,featured,updated_at}.
+Crisp lists one folder at a time, so this sends one request per category and section.
+category holds the folder titles. updated_at is null until an article is edited.
+--search sends one request to Crisp's title search instead. Searches matching 250 or
+more articles fail, because Crisp truncates them without notice.
+--status filters the result: draft is unpublished, hidden is published but unlisted.
+Requires website:helpdesk:articles read access.
 `,
   listen: `Streams message:send, message:received and session:set_state by default.
 --list-events lists the official event catalog, token tiers and scopes without connecting.

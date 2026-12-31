@@ -18,6 +18,14 @@ function operation(name: keyof typeof import("./operations.js")): CommandDefinit
     return operations[name](io, argument)
   }
 }
+
+function articleOperation(name: keyof typeof import("./articles.js")): CommandDefinition["run"] {
+  return async (io, argument) => {
+    const run: CommandDefinition["run"] = (await import("./articles.js"))[name]
+    return run(io, argument)
+  }
+}
+
 const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
   serve: {
     description: "Run a persistent REST worker",
@@ -103,6 +111,15 @@ const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
     run: operation("peopleGet"),
   },
   "operators list": { description: "List website operators", run: operation("operatorsList") },
+  "helpdesk locales": {
+    description: "List helpdesk locales",
+    run: articleOperation("helpdeskLocales"),
+  },
+  "articles list": {
+    description: "List or search helpdesk articles",
+    options: ["locale", "search", "status"],
+    run: articleOperation("articlesList"),
+  },
   listen: {
     description: "Stream RTM events with automatic reconnection",
     options: ["events", "session", "count", "timeout", "list-events"],

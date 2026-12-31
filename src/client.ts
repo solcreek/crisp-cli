@@ -14,6 +14,7 @@ export type ClientCredentials = {
 }
 
 type Query = Record<string, string | undefined>
+type RequestOptions = { query?: Query; body?: unknown; signal?: AbortSignal }
 
 export class CrispClient {
   constructor(
@@ -126,15 +127,43 @@ export class CrispClient {
     return this.request("GET", this.site("/operators/list"))
   }
 
+  listHelpdeskLocales(): Promise<unknown[]> {
+    return this.listAll(this.site("/helpdesk/locales"))
+  }
+
+  // Without a search, Crisp lists one folder level: subfolders need their own call.
+  listArticleTree(
+    locale: string,
+    query: { sub_path?: string; search_title?: string } = {},
+  ): Promise<unknown[]> {
+    return this.listAll(this.site(`/helpdesk/tree/list/${segment(locale)}/articles`), query)
+  }
+
   private site(suffix: string): string {
     return `/v1/website/${segment(this.creds.websiteId)}${suffix}`
   }
 
-  private async request(
+  private async listAll(path: string, query?: Query): Promise<unknown[]> {
+    const items: unknown[] = []
+    for (let page = 1; ; page++) {
+      const { status, data } = await this.send("GET", `${path}/${page}`, { query })
+      if (!Array.isArray(data))
+        throw new CrispApiError(status, "invalid_json", "helpdesk response was not a list")
+      items.push(...data)
+      // Crisp answers 206 while more pages remain.
+      if (status !== 206 || data.length === 0) return items
+    }
+  }
+
+  private async request(method: string, path: string, opts?: RequestOptions): Promise<unknown> {
+    return (await this.send(method, path, opts)).data
+  }
+
+  private async send(
     method: string,
     path: string,
-    opts?: { query?: Query; body?: unknown; signal?: AbortSignal },
-  ): Promise<unknown> {
+    opts?: RequestOptions,
+  ): Promise<{ status: number; data: unknown }> {
     if (this.readOnly && method !== "GET" && method !== "HEAD") {
       throw new UsageError("read-only mode: write operations are disabled")
     }
@@ -197,7 +226,8 @@ export class CrispClient {
       for (const source of signals) source.removeEventListener("abort", retainTimeout)
     }
 
-    return decodeResponse(text, response.status, response.headers.get("retry-after") ?? undefined)
+    const retryAfter = response.headers.get("retry-after") ?? undefined
+    return { status: response.status, data: decodeResponse(text, response.status, retryAfter) }
   }
 }
 

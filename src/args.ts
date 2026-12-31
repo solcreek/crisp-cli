@@ -24,6 +24,9 @@ export type Flags = {
   user?: string
   set?: string
   searchType?: string
+  locale?: string
+  search?: string
+  status?: string
   events?: string
   session?: string
   timeout?: string
