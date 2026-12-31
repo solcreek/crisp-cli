@@ -36,14 +36,11 @@ export class CrispClient {
   }
 
   getConversation(sessionId: string): Promise<unknown> {
-    return this.request("GET", this.site(`/conversation/${encodeURIComponent(sessionId)}`))
+    return this.request("GET", this.site(`/conversation/${segment(sessionId)}`))
   }
 
   listConversationPages(sessionId: string, page = 1): Promise<unknown> {
-    return this.request(
-      "GET",
-      this.site(`/conversation/${encodeURIComponent(sessionId)}/pages/${page}`),
-    )
+    return this.request("GET", this.site(`/conversation/${segment(sessionId)}/pages/${page}`))
   }
 
   searchConversations(searchQuery: string, page = 1, searchType = "text"): Promise<unknown> {
@@ -56,7 +53,7 @@ export class CrispClient {
   }
 
   listMessages(sessionId: string): Promise<unknown> {
-    return this.request("GET", this.site(`/conversation/${encodeURIComponent(sessionId)}/messages`))
+    return this.request("GET", this.site(`/conversation/${segment(sessionId)}/messages`))
   }
 
   sendOperatorMessage(sessionId: string, kind: "text" | "note", content: string): Promise<unknown> {
@@ -68,41 +65,33 @@ export class CrispClient {
   operatorMessageRequest(sessionId: string, kind: "text" | "note", content: string) {
     return {
       method: "POST",
-      path: this.site(`/conversation/${encodeURIComponent(sessionId)}/message`),
+      path: this.site(`/conversation/${segment(sessionId)}/message`),
       body: { type: kind, from: "operator", origin: "chat", content },
     }
   }
 
   setState(sessionId: string, state: "resolved" | "unresolved"): Promise<unknown> {
-    return this.request(
-      "PATCH",
-      this.site(`/conversation/${encodeURIComponent(sessionId)}/state`),
-      {
-        body: { state },
-      },
-    )
+    return this.request("PATCH", this.site(`/conversation/${segment(sessionId)}/state`), {
+      body: { state },
+    })
   }
 
   assign(sessionId: string, userId: string | null): Promise<unknown> {
-    return this.request(
-      "PATCH",
-      this.site(`/conversation/${encodeURIComponent(sessionId)}/routing`),
-      {
-        body: {
-          assigned: userId === null ? null : { user_id: userId },
-        },
+    return this.request("PATCH", this.site(`/conversation/${segment(sessionId)}/routing`), {
+      body: {
+        assigned: userId === null ? null : { user_id: userId },
       },
-    )
+    })
   }
 
   setSegments(sessionId: string, segments: string[]): Promise<unknown> {
-    return this.request("PATCH", this.site(`/conversation/${encodeURIComponent(sessionId)}/meta`), {
+    return this.request("PATCH", this.site(`/conversation/${segment(sessionId)}/meta`), {
       body: { segments },
     })
   }
 
   markRead(sessionId: string): Promise<unknown> {
-    return this.request("PATCH", this.site(`/conversation/${encodeURIComponent(sessionId)}/read`), {
+    return this.request("PATCH", this.site(`/conversation/${segment(sessionId)}/read`), {
       body: {
         from: "operator",
         origin: "chat",
@@ -112,7 +101,7 @@ export class CrispClient {
 
   async getPerson(idOrEmail: string): Promise<unknown> {
     const peopleId = isEmail(idOrEmail) ? await this.peopleIdForEmail(idOrEmail) : idOrEmail
-    return this.request("GET", this.site(`/people/profile/${encodeURIComponent(peopleId)}`))
+    return this.request("GET", this.site(`/people/profile/${segment(peopleId)}`))
   }
 
   private async peopleIdForEmail(email: string): Promise<string> {
@@ -138,7 +127,7 @@ export class CrispClient {
   }
 
   private site(suffix: string): string {
-    return `/v1/website/${encodeURIComponent(this.creds.websiteId)}${suffix}`
+    return `/v1/website/${segment(this.creds.websiteId)}${suffix}`
   }
 
   private async request(
@@ -210,6 +199,14 @@ export class CrispClient {
 
     return decodeResponse(text, response.status, response.headers.get("retry-after") ?? undefined)
   }
+}
+
+// encodeURIComponent leaves dot segments intact and URL parsing then collapses them,
+// so an identifier such as ".." would silently address a different API route.
+function segment(value: string): string {
+  if (value === "" || value === "." || value === "..")
+    throw new UsageError("identifiers and path segments cannot be empty, . or ..")
+  return encodeURIComponent(value)
 }
 
 function isEmail(value: string): boolean {

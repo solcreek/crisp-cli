@@ -7,6 +7,11 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- Refuse empty, `.` and `..` identifiers. They were not escaped, so a command such
+  as `conversations get ..` addressed a different Crisp API route.
+
 ## [0.7.0] - 2026-12-29
 
 ### Added
