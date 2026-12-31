@@ -11,6 +11,7 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Connect the versions of an article in different locales with `articles alternates`,
   `link` and `unlink`. A link never replaces an existing one.
+- Manage help center redirections with `redirections list`, `create` and `delete`.
 
 ## [0.9.0] - 2026-12-31
 

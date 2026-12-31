@@ -168,6 +168,19 @@ export class CrispClient {
     return { method, path: this.articlePath(part, locale, path), body }
   }
 
+  listRedirections(): Promise<unknown[]> {
+    return this.listAll(this.site("/helpdesk/redirections"))
+  }
+
+  getRedirection(id: string): Promise<unknown> {
+    return this.request("GET", this.site(`/helpdesk/redirection/${segment(id)}`))
+  }
+
+  redirectionRequest(method: "POST" | "DELETE", id?: string, body?: object): ApiRequest {
+    const suffix = id === undefined ? "" : `/${segment(id)}`
+    return { method, path: this.site(`/helpdesk/redirection${suffix}`), body }
+  }
+
   submit(request: ApiRequest, signal?: AbortSignal): Promise<unknown> {
     return this.request(request.method, request.path, { body: request.body, signal })
   }

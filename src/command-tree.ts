@@ -39,6 +39,12 @@ function alternateOperation(
   return async (io, argument) => (await import("./alternates.js"))[name](io, argument)
 }
 
+function redirectionOperation(
+  name: keyof typeof import("./redirections.js"),
+): CommandDefinition["run"] {
+  return async (io, argument) => (await import("./redirections.js"))[name](io, argument)
+}
+
 const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
   serve: {
     description: "Run a persistent REST worker",
@@ -227,6 +233,22 @@ const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
     argument: "<path|url>",
     options: ["locale", "to-locale", "dry-run"],
     run: alternateOperation("articlesUnlink"),
+  },
+  "redirections list": {
+    description: "List help center redirections",
+    run: redirectionOperation("redirectionsList"),
+  },
+  "redirections create": {
+    description: "Redirect an old public path",
+    argument: "<path>",
+    options: ["to", "dry-run"],
+    run: redirectionOperation("redirectionsCreate"),
+  },
+  "redirections delete": {
+    description: "Delete a redirection",
+    argument: "<redirection_id>",
+    options: ["dry-run"],
+    run: redirectionOperation("redirectionsDelete"),
   },
   listen: {
     description: "Stream RTM events with automatic reconnection",

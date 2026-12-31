@@ -38,6 +38,8 @@ export const usage = {
     "crispctl articles link <path|url> --locale <code> --to-locale <code> --to <path|url> [--dry-run]",
   articlesUnlink:
     "crispctl articles unlink <path|url> --locale <code> --to-locale <code> [--dry-run]",
+  redirectionsCreate: "crispctl redirections create <path> --to <path> [--dry-run]",
+  redirectionsDelete: "crispctl redirections delete <redirection_id> [--dry-run]",
   listen:
     "crispctl listen [--list-events] [--events <a,b>] [--session <id>] [--count <n>] [--timeout <seconds>]",
 } as const
@@ -229,6 +231,17 @@ If either article is already linked to a different one, nothing is written.
   "articles unlink": `PATCH /v1/website/{website_id}/helpdesk/tree/alternates/{locale}/articles/{path}
 Body: {"<to-locale>":null}
 Removes the link in both directions. Both articles stay as they are.
+`,
+  "redirections list": `GET /v1/website/{website_id}/helpdesk/redirections/{page}
+Lists every redirection as {redirection_id,path,target,created_at,updated_at}.
+Requires website:helpdesk:redirections read access.
+`,
+  "redirections create": `POST /v1/website/{website_id}/helpdesk/redirection {"path":"...","target":"..."}
+Both are public paths without the host, such as /en/article/old-name/, not tree paths.
+Requires website:helpdesk:redirections write access.
+`,
+  "redirections delete": `DELETE /v1/website/{website_id}/helpdesk/redirection/{redirection_id}
+Prints previous_path and previous_target, so the redirection can be created again.
 `,
   listen: `Streams message:send, message:received and session:set_state by default.
 --list-events lists the official event catalog, token tiers and scopes without connecting.

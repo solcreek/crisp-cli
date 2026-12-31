@@ -21,6 +21,7 @@ type Folder = {
   image: string | null
   updated_at: number | null
 }
+type Redirection = { path: string; target: string }
 export type HelpdeskSeed = {
   locale?: string
   // Folder titles by path.
@@ -30,6 +31,7 @@ export type HelpdeskSeed = {
   translations?: HelpdeskSeed & { locale: string }
   // Linked article paths: from this locale to the second one.
   links?: Record<string, string>
+  redirections?: Record<string, Redirection>
   pageSize?: number
 }
 
@@ -48,6 +50,7 @@ type Fake = {
   articles: Map<string, Article>
   folders: Map<string, Folder>
   links: Map<string, Record<string, string>>
+  redirections: Map<string, Redirection>
   handle: (method: string, url: string, body?: unknown) => MockResponse
   respond: (call: Captured) => MockResponse
 }
@@ -74,6 +77,7 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}): Fake {
     link(locale, path, other!.locale, target)
     link(other!.locale, target, locale, path)
   }
+  const redirections = new Map(Object.entries(seed.redirections ?? {}))
 
   const isPublic = ({ state }: Article) => state.published === true && !state.hidden
   const slugOf = (path: string) => path.split("/").at(-1)!
@@ -144,6 +148,12 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}): Fake {
     const [area = "", kind = "", ...rest] = route.split("/").map(decodeURIComponent)
     if (area === "locales")
       return paged([{ locale_id: "locale-1", locale, url: `${PUBLIC}/${locale}/` }], Number(kind))
+    if (area === "redirections")
+      return paged(
+        [...redirections].map(([redirection_id, entry]) => ({ redirection_id, ...entry })),
+        Number(kind),
+      )
+    if (area === "redirection") return handleRedirection(method, kind, body)
     const path = rest.slice(2).join("/")
     if (kind === "alternates") return handleAlternates(method, rest[0]!, path, body)
     if (other && rest[0] === other.locale) return other.handle(method, url, body)
@@ -239,6 +249,22 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}): Fake {
     return ok(200, "updated", {})
   }
 
+  // Source: read-only survey for a missing ID, API reference for the rest.
+  function handleRedirection(method: string, id: string, body: unknown): MockResponse {
+    if (method === "POST") {
+      const { path, target } = body as Redirection
+      if ([...redirections.values()].some((entry) => entry.path === path))
+        return fail(409, "redirection_exists")
+      redirections.set(`redirection_${redirections.size + 1}`, { path, target })
+      return ok(201, "added", {})
+    }
+    const entry = redirections.get(id)
+    if (!entry) return fail(404, "redirection_not_found")
+    if (method === "GET") return ok(200, "resolved", { redirection_id: id, ...entry })
+    redirections.delete(id)
+    return ok(200, "deleted", {})
+  }
+
   function handleFolder(
     method: string,
     kind: string,
@@ -295,6 +321,7 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}): Fake {
     articles,
     folders,
     links,
+    redirections,
     handle,
     respond: (call: Captured) => handle(call.method, call.path, call.body ?? undefined),
   }

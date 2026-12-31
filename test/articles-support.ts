@@ -34,6 +34,7 @@ export const SEED: HelpdeskSeed = {
     },
   },
   links: { "welcome.md": "yokoso.md" },
+  redirections: { redirection_1: { path: "/en/article/old/", target: "/en/article/new-1abc/" } },
 }
 
 export type Result = {

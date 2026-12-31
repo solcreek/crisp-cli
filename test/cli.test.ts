@@ -49,6 +49,9 @@ const COMMANDS = [
   "articles alternates",
   "articles link",
   "articles unlink",
+  "redirections list",
+  "redirections create",
+  "redirections delete",
   "listen",
 ]
 
@@ -79,6 +82,7 @@ test("subcommand help exits 0", async () => {
     "helpdesk",
     "categories",
     "articles",
+    "redirections",
     "listen",
   ]) {
     const io = buffers()
