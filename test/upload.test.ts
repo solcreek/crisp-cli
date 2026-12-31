@@ -1,5 +1,7 @@
 import assert from "node:assert/strict"
 import { mkdtempSync, rmSync, truncateSync, writeFileSync } from "node:fs"
+import fs from "node:fs/promises"
+import { syncBuiltinESMExports } from "node:module"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after, test } from "node:test"
@@ -247,6 +249,31 @@ test("a file that cannot be uploaded is refused before any request", async () =>
     assert.equal(result.code, 2, result.raw)
     assert.match(result.err.message, message)
     assert.deepEqual([result.calls.length, result.sockets.length], [0, 0])
+  }
+})
+
+test("the size limit applies to the bytes read, even if the file was still growing", async (t) => {
+  const path = file("growing.png")
+  truncateSync(path, 12_000_000)
+  const largest = await upload([path, "--dry-run"])
+  assert.equal(largest.code, 0, largest.raw)
+  assert.equal(largest.out.requests[0].body.file.size, 12_000_000)
+
+  truncateSync(path, 12_000_001)
+  const stale = { isFile: () => true, size: PNG.length }
+  const stat = t.mock.method(fs, "stat", async () => stale as never)
+  syncBuiltinESMExports()
+  try {
+    for (const extra of [[], ["--dry-run"]]) {
+      const result = await upload([path, ...extra])
+      assert.equal(result.code, 2, result.raw)
+      assert.match(result.err.message, /at most 12000000 bytes/)
+      assert.deepEqual([result.calls.length, result.sockets.length], [0, 0])
+    }
+    assert.equal(stat.mock.callCount(), 2)
+  } finally {
+    stat.mock.restore()
+    syncBuiltinESMExports()
   }
 })
 

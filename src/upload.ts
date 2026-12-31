@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
-import { readFile, stat } from "node:fs/promises"
+import { createReadStream } from "node:fs"
+import { stat } from "node:fs/promises"
 import { basename } from "node:path"
 import { requireArg } from "./args.js"
 import type { ApiRequest } from "./client.js"
@@ -40,17 +41,18 @@ export async function helpdeskUpload(io: IO, rawPath?: string): Promise<number> 
 }
 
 async function readImage(path: string): Promise<Image> {
-  let bytes: Buffer
+  const chunks: Buffer[] = []
   try {
-    const info = await stat(path)
-    // Devices and pipes report no size and may never end.
-    if (!info.isFile()) throw new UsageError("image must be a regular file")
-    if (info.size > MAX_BYTES) throw new UsageError(`image must be at most ${MAX_BYTES} bytes`)
-    bytes = await readFile(path)
+    // Opening a pipe can block, and a device may never end.
+    if (!(await stat(path)).isFile()) throw new UsageError("image must be a regular file")
+    // Stops one byte past the limit, since the file may still be growing.
+    for await (const chunk of createReadStream(path, { end: MAX_BYTES })) chunks.push(chunk)
   } catch (error) {
     if (error instanceof UsageError) throw error
     throw new UsageError(`cannot read image: ${(error as NodeJS.ErrnoException).code}`)
   }
+  const bytes = Buffer.concat(chunks)
+  if (bytes.length > MAX_BYTES) throw new UsageError(`image must be at most ${MAX_BYTES} bytes`)
   const type = imageType(bytes)
   if (!type) throw new UsageError("image must be a PNG, JPEG, GIF or WebP file")
   return { name: basename(path), type, bytes }
