@@ -194,7 +194,8 @@ except `create`. `--locale` is always required; `helpdesk locales` lists the cho
 - **`delete` only accepts drafts** and never folders. It cannot be undone; the output
   holds the deleted title and content.
 - `create` and `update` can take several requests. If one fails, the error names the
-  steps already applied.
+  steps already applied. A failed `update` or `delete` also returns the previous content
+  in the error's `recovery` field, because the write may still have taken effect.
 - Renaming a published article with `move` kept its public URL when checked on 2026-12-31.
   Moving one to another folder was not checked: confirm the URL with `articles get`.
 - `--dry-run` prints `{"dry_run":true,"requests":[...]}` for any of these writes. It may

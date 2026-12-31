@@ -109,7 +109,7 @@ export async function articlesUpdate(io: IO, reference?: string): Promise<number
   const client = clientFrom(io)
   const { locale, path } = await locate(io, client, reference, usage.articlesUpdate)
   const steps: Step[] = []
-  const result: Record<string, unknown> = { path, locale }
+  let recovery: object | undefined
   if (content !== undefined) {
     const current = await readContent(client, locale, path)
     if (revisionOf(current) !== ifRevision)
@@ -119,11 +119,11 @@ export async function articlesUpdate(io: IO, reference?: string): Promise<number
         `content changed since that revision; it is now ${revisionOf(current)}. Nothing was written`,
       )
     steps.push(["save content", client.articleRequest("PUT", "content", locale, path, { content })])
-    result.previous_content = current
+    recovery = { previous_content: current }
   }
   if (hasMetadata)
     steps.push(["set metadata", metadataRequest(client, locale, path, title, description)])
-  return submitAll(io, client, steps, result)
+  return submitAll(io, client, steps, { path, locale }, recovery)
 }
 
 export function articlesPublish(io: IO, reference?: string): Promise<number> {
@@ -175,8 +175,8 @@ export async function articlesDelete(io: IO, reference?: string): Promise<number
       "article is published; run articles unpublish before deleting it",
     )
   const request = client.articleRequest("DELETE", "path", locale, path)
-  const result = { path, locale, deleted: true, previous_title, previous_content }
-  return submitAll(io, client, [["delete", request]], result)
+  const recovery = { previous_title, previous_content }
+  return submitAll(io, client, [["delete", request]], { path, locale, deleted: true }, recovery)
 }
 
 type Step = [name: string, request: ApiRequest]
@@ -186,6 +186,7 @@ async function submitAll(
   client: CrispClient,
   steps: Step[],
   result: object,
+  recovery?: object,
 ): Promise<number> {
   if (io.flags.dryRun) {
     const requests = steps.map(([, request]) => request)
@@ -197,13 +198,17 @@ async function submitAll(
     try {
       await client.submit(request)
     } catch (error) {
-      if (applied.length === 0 || !(error instanceof CrispApiError)) throw error
-      const message = `${error.message} ("${name}" failed; already applied: ${applied.join(", ")})`
-      throw new CrispApiError(error.status, error.reason, message, error.retryAfter)
+      if (!(error instanceof CrispApiError)) throw error
+      const progress = applied.length
+        ? ` ("${name}" failed; already applied: ${applied.join(", ")})`
+        : ""
+      const { status, reason, message, retryAfter } = error
+      // Even a failed write may have taken effect, for example when its response timed out.
+      throw new CrispApiError(status, reason, message + progress, retryAfter, recovery)
     }
     applied.push(name)
   }
-  writeOut(io.stdout, io.flags.json, result)
+  writeOut(io.stdout, io.flags.json, { ...result, ...recovery })
   return 0
 }
 

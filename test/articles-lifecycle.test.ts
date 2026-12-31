@@ -115,6 +115,18 @@ test("articles delete requires an explicit unpublished state", async () => {
   }
 })
 
+test("a failed delete still returns the content, since it may have taken effect", async () => {
+  const result = await helpdeskRun(["articles", "delete", DRAFT, ...EN], {
+    intercept: ({ method }) =>
+      method === "DELETE" ? { status: 502, json: "bad gateway" } : undefined,
+  })
+  assert.deepEqual([result.code, result.err.status, result.out], [1, 502, undefined])
+  assert.deepEqual(result.err.recovery, {
+    previous_title: "Shipping",
+    previous_content: "Draft body",
+  })
+})
+
 test("lifecycle commands require a reference, a locale and a valid destination", async () => {
   for (const argv of [
     ...["publish", "unpublish", "move", "delete"].flatMap((command) => [

@@ -142,6 +142,7 @@ Only the given fields change. Updating a published article changes the live page
 articles get. If the content changed since then, nothing is written.
 Crisp has no conditional write, so an edit made during the command can still be lost.
 Crisp keeps no public history: previous_content in the output is the replaced body.
+If a write fails, the error holds it under recovery, since it may have taken effect.
 --dry-run prints {"dry_run":true,"requests":[...]}. It may read from Crisp, never writes,
 and works with --read-only.
 `,
@@ -162,6 +163,7 @@ to another folder was not checked: confirm the URL with articles get.
 `,
   "articles delete": `DELETE /v1/website/{website_id}/helpdesk/tree/path/{locale}/articles/{path}
 Deletes one draft and prints its previous_title and previous_content. This cannot be undone.
+If the request fails, the error holds both under recovery, since it may have taken effect.
 Published articles are refused: run articles unpublish first. Folders are always refused,
 because Crisp deletes them with everything inside.
 `,

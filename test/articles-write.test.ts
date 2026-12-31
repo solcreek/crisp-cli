@@ -149,6 +149,38 @@ test("articles update writes nothing, including metadata, when the content has c
   assert.equal(result.writes.length, 0)
 })
 
+test("a failed update returns the replaced body, whichever write failed", async () => {
+  const revision = await revisionOf("orders/refunds.md")
+  const update = ["articles", "update", "orders/refunds.md", ...EN, "--title", "T"]
+  const content = ["--content-file", "-", "--if-revision", revision]
+  const failure = { status: 500, json: { error: true, reason: "server_error", data: {} } }
+  const metadata = await helpdeskRun([...update, ...content], {
+    stdin: "new body",
+    intercept: failOn("PATCH", "metadata", failure),
+  })
+  assert.deepEqual([metadata.code, metadata.err.status, metadata.out], [1, 500, undefined])
+  assert.match(metadata.err.message, /"set metadata" failed; already applied: save content/)
+  assert.equal(metadata.helpdesk.articles.get("orders/refunds.md")!.content, "new body")
+  assert.deepEqual(metadata.err.recovery, { previous_content: "# Refunds\n\nOld" })
+
+  const put = await helpdeskRun([...update, ...content], {
+    stdin: "new body",
+    intercept: failOn("PUT", "content", failure),
+  })
+  assert.deepEqual(put.err.recovery, { previous_content: "# Refunds\n\nOld" })
+  assert.equal(put.writes.length, 1)
+})
+
+test("a failure with nothing to recover has no recovery field", async () => {
+  const failure = { status: 500, json: { error: true, reason: "server_error", data: {} } }
+  const result = await helpdeskRun(
+    ["articles", "update", "orders/refunds.md", ...EN, "--title", "T"],
+    { intercept: failOn("PATCH", "metadata", failure) },
+  )
+  assert.equal(result.code, 1)
+  assert.equal("recovery" in result.err, false)
+})
+
 test("article write flags are validated before any request", async () => {
   const create = ["articles", "create", "new.md", ...EN]
   const update = ["articles", "update", "orders/refunds.md", ...EN]

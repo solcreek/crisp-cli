@@ -8,6 +8,7 @@ export type ErrorPayload = {
   status?: number
   reason?: string
   retry_after?: string
+  recovery?: object
 }
 
 export function writeOut(
@@ -37,6 +38,9 @@ export function errorPayload(err: unknown, secrets: readonly (string | undefined
     }
     if (err.retryAfter) {
       payload.retry_after = redactSecrets(err.retryAfter, secrets)
+    }
+    if (err.recovery) {
+      payload.recovery = JSON.parse(JSON.stringify(err.recovery, jsonRedactor(secrets)))
     }
     return payload
   }
@@ -68,9 +72,10 @@ export function writeErr(
   const head = [payload.status, payload.reason || payload.error]
     .filter((part) => part !== undefined && part !== "")
     .join(" ")
-  if (payload.message && payload.message !== payload.reason && payload.message !== payload.error) {
-    stderr(`error: ${head}: ${payload.message}\n`)
-    return
-  }
-  stderr(`error: ${head}\n`)
+  const detail =
+    payload.message && payload.message !== payload.reason && payload.message !== payload.error
+      ? `: ${payload.message}`
+      : ""
+  stderr(`error: ${head}${detail}\n`)
+  if (payload.recovery) stderr(`recovery: ${JSON.stringify(payload.recovery, undefined, 2)}\n`)
 }

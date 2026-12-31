@@ -50,6 +50,22 @@ test("API error payload preserves safe metadata and does not mutate the original
   assert.equal(error.message, `message ${FIXTURE.key}`)
 })
 
+test("recovery content survives in JSON and text errors, with credentials redacted", () => {
+  const error = new CrispApiError(500, "server_error", "server_error", undefined, {
+    previous_content: `old ${FIXTURE.key}\nbody`,
+  })
+  const recovery = { previous_content: "old [redacted]\nbody" }
+  const json = buffers()
+  writeErr(json.stderr, true, error, [FIXTURE.key])
+  assert.deepEqual(JSON.parse(json.err()).recovery, recovery)
+  const text = buffers()
+  writeErr(text.stderr, false, error, [FIXTURE.key])
+  assert.equal(
+    text.err(),
+    `error: 500 server_error\nrecovery: ${JSON.stringify(recovery, undefined, 2)}\n`,
+  )
+})
+
 test("text errors do not expose credentials through the reason header", () => {
   const io = buffers()
   writeErr(io.stderr, false, new CrispApiError(403, `denied ${FIXTURE.key}`, "request rejected"), [
