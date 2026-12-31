@@ -5,6 +5,7 @@ import type { Tier } from "./config.js"
 import { version } from "./version.js"
 
 export const CRISP_ORIGIN = "https://api.crisp.chat"
+const UPLOAD_TIMEOUT_MS = 120_000
 
 export type ClientCredentials = {
   identifier: string
@@ -169,6 +170,25 @@ export class CrispClient {
 
   submit(request: ApiRequest): Promise<unknown> {
     return this.request(request.method, request.path, { body: request.body })
+  }
+
+  // Crisp answers with 202 and delivers the signed URL as an RTM event with the same id.
+  uploadUrlRequest(id: string, file: { name: string; type: string; size: number }): ApiRequest {
+    const resource = { type: "website", id: this.creds.websiteId }
+    return {
+      method: "POST",
+      path: "/v1/bucket/url/generate",
+      body: { namespace: "helpdesk", id, file, resource },
+    }
+  }
+
+  // The signed URL is its own authorization: the Crisp token must not reach the storage
+  // host, and errors must not contain the URL.
+  async putFile(signedUrl: string, bytes: Uint8Array, type: string): Promise<void> {
+    const init = { method: "PUT", headers: { "Content-Type": type }, body: bytes }
+    const { status } = await this.exchange(new URL(signedUrl), init, UPLOAD_TIMEOUT_MS)
+    if (status >= 400)
+      throw new CrispApiError(status, "upload_failed", `storage refused the file: HTTP ${status}`)
   }
 
   private articlePath(part: ArticlePart, locale: string, path: string): string {

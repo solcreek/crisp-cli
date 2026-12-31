@@ -91,6 +91,7 @@ crispctl read <session>
 crispctl people get <id|email>
 crispctl operators list
 crispctl helpdesk locales
+crispctl helpdesk upload <image> [--dry-run]
 crispctl articles list --locale <code> [--search <title>] [--status visible|hidden|draft]
 crispctl articles get <path|url> --locale <code>
 crispctl articles create <path> --locale <code> --title "..." [--description "..."] [--content-file <path>]
@@ -119,6 +120,7 @@ crispctl listen
 | `people get <email>`                       | `GET .../people/profiles/1?search_text=<email>`, then `GET .../people/profile/{people_id}` for the exact email match      |
 | `operators list`                           | `GET /v1/website/{website_id}/operators/list`                                                                             |
 | `helpdesk locales`                         | `GET .../helpdesk/locales/{page}`, all pages                                                                              |
+| `helpdesk upload <image>`                  | `POST /v1/bucket/url/generate`, then `PUT` to the signed URL received over RTM                                            |
 | `articles list`                            | `GET .../helpdesk/tree/list/{locale}/articles/{page}`, once per folder, or once with `?search_title`                      |
 | `articles get`                             | `GET .../helpdesk/tree/{content,metadata,page}/{locale}/articles/{path}`                                                  |
 | `articles create`                          | `POST .../tree/path/...` `{}`, then `PATCH .../tree/metadata/...` and `PUT .../tree/content/...`                          |
@@ -201,9 +203,29 @@ except `create`. `--locale` is always required; `helpdesk locales` lists the cho
 - `--dry-run` prints `{"dry_run":true,"requests":[...]}` for any of these writes. It may
   read from Crisp to resolve and check the article, never writes, and works in read-only mode.
 
+#### Images
+
+```bash
+crispctl helpdesk upload refund-steps.png --json
+# {"url":"https://storage.crisp.chat/...","markdown":"![](https://storage.crisp.chat/...)","name":"refund-steps.png","type":"image/png","size":48213}
+```
+
+`helpdesk upload` stores a PNG, JPEG, GIF or WebP file of up to 12 MB and prints the
+Markdown to paste into an article. The type is read from the file's content.
+
+- **The file is public** to anyone with its URL as soon as it is uploaded, even if no
+  article uses it. The Crisp API documents no way to delete it.
+- The command connects to the RTM API, because Crisp delivers the signed upload URL as a
+  `bucket:url:helpdesk:generated` event. It gives up after 30 seconds without one.
+- `--dry-run` checks the file and prints the first request without any network access.
+
+Plugin tokens need `bucket:url` write access.
+
+#### Limits
+
 Content is Markdown and is sent unchanged except for trailing newlines. Plugin tokens
 need the `website:helpdesk:articles` scope, and `website:helpdesk:locales` for
-`helpdesk locales`. Categories, image uploads and `serve --stdio` are not supported yet.
+`helpdesk locales`. Categories and `serve --stdio` are not supported yet.
 
 ### Read-only mode
 
@@ -212,7 +234,7 @@ crispctl --read-only conversations list --json
 CRISPCTL_READ_ONLY=1 crispctl listen --json
 ```
 
-`--read-only` or `CRISPCTL_READ_ONLY=1` rejects every write operation before it runs, including `reply` (text and notes) and `articles` writes (both except with `--dry-run`), `resolve`, `reopen`, `assign`, `segments`, `read` (which marks messages read), and local `auth set`. The HTTP request layer also rejects all methods except GET and HEAD, so bypassing command dispatch cannot send a write through a read-only client. Existing commands retain their normal behavior when read-only mode is absent.
+`--read-only` or `CRISPCTL_READ_ONLY=1` rejects every write operation before it runs, including `reply` (text and notes), `articles` writes and `helpdesk upload` (all except with `--dry-run`), `resolve`, `reopen`, `assign`, `segments`, `read` (which marks messages read), and local `auth set`. The HTTP request layer also rejects all methods except GET and HEAD, so bypassing command dispatch cannot send a write through a read-only client. Existing commands retain their normal behavior when read-only mode is absent.
 
 ### `listen`
 

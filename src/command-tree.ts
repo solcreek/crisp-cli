@@ -115,6 +115,12 @@ const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
     description: "List helpdesk locales",
     run: articleOperation("helpdeskLocales"),
   },
+  "helpdesk upload": {
+    description: "Upload an image for use in articles",
+    argument: "<image>",
+    options: ["dry-run"],
+    run: async (io, argument) => (await import("./upload.js")).helpdeskUpload(io, argument),
+  },
   "articles list": {
     description: "List or search helpdesk articles",
     options: ["locale", "search", "status"],

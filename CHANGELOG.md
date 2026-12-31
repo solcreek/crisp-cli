@@ -7,6 +7,11 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Upload an image for help center articles with `helpdesk upload`, which prints its
+  public URL and the Markdown to paste into an article.
+
 ## [0.8.0] - 2026-12-31
 
 ### Added
