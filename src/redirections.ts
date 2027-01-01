@@ -15,7 +15,8 @@ export async function redirectionsCreate(io: IO, rawPath?: string): Promise<numb
   if (!io.flags.dryRun) assertWritable(io)
   const path = publicPath(requireArg(rawPath, usage.redirectionsCreate), "path")
   const target = publicPath(requireArg(io.flags.to, usage.redirectionsCreate), "--to")
-  if (path === target) throw new UsageError("a redirection cannot point to itself")
+  if (pathnameOf(path) === pathnameOf(target))
+    throw new UsageError("a redirection cannot point to itself")
   const client = clientFrom(io)
   const request = client.redirectionRequest("POST", undefined, { path, target })
   return submitAll(io, client, [["create", request]], { path, target })
@@ -34,6 +35,12 @@ export async function redirectionsDelete(io: IO, rawId?: string): Promise<number
   const request = client.redirectionRequest("DELETE", redirection_id)
   const recovery = { previous_path: current.path, previous_target: current.target }
   return submitAll(io, client, [["delete", request]], { redirection_id, deleted: true }, recovery)
+}
+
+// What a browser requests, with dot segments resolved and characters escaped. The query is
+// left out because a redirected path also redirected with a query on 2026-12-31.
+function pathnameOf(path: string): string {
+  return new URL(path, "https://help.example.invalid").pathname
 }
 
 // A path on the help center itself, such as /en/article/old-name/. Two leading slashes

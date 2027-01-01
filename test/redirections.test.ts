@@ -51,6 +51,26 @@ test("redirections create only accepts paths on the help center", async () => {
   }
 })
 
+test("redirections create refuses targets that lead back to the same page", async () => {
+  for (const [path, to] of [
+    [OLD, "/en/article/./old/"],
+    [OLD, "/en/article/new/../old/"],
+    [OLD, "/en/article/%2E/old/"],
+    [OLD, `${OLD}#top`],
+    [OLD, `${OLD}?from=old`],
+    ["/ja/article/返品/", "/ja/article/%E8%BF%94%E5%93%81/"],
+  ] as const) {
+    const result = await helpdeskRun(["redirections", "create", path, "--to", to])
+    assert.equal(result.code, 2, to)
+    assert.match(result.err.message, /cannot point to itself/)
+    assert.equal(result.calls.length, 0)
+  }
+  const target = `${NEW}?from=old#top`
+  const other = await helpdeskRun(["redirections", "create", "/en/article/older/", "--to", target])
+  assert.equal(other.code, 0, JSON.stringify(other.err))
+  assert.deepEqual(other.writes[0]!.body, { path: "/en/article/older/", target })
+})
+
 test("redirections delete returns what it deleted", async () => {
   const result = await helpdeskRun(["redirections", "delete", "redirection_1"])
   assert.equal(result.code, 0, JSON.stringify(result.err))
