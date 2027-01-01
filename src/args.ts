@@ -33,6 +33,7 @@ export type Flags = {
   contentFile?: string
   ifRevision?: string
   to?: string
+  toLocale?: string
   events?: string
   session?: string
   timeout?: string

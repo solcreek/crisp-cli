@@ -33,6 +33,13 @@ export const usage = {
   articlesUnpublish: "crispctl articles unpublish <path|url> --locale <code> [--dry-run]",
   articlesMove: "crispctl articles move <path|url> --locale <code> --to <path> [--dry-run]",
   articlesDelete: "crispctl articles delete <path|url> --locale <code> [--dry-run]",
+  articlesAlternates: "crispctl articles alternates <path|url> --locale <code>",
+  articlesLink:
+    "crispctl articles link <path|url> --locale <code> --to-locale <code> --to <path|url> [--dry-run]",
+  articlesUnlink:
+    "crispctl articles unlink <path|url> --locale <code> --to-locale <code> [--dry-run]",
+  redirectionsCreate: "crispctl redirections create <path> --to <path> [--dry-run]",
+  redirectionsDelete: "crispctl redirections delete <redirection_id> [--dry-run]",
   listen:
     "crispctl listen [--list-events] [--events <a,b>] [--session <id>] [--count <n>] [--timeout <seconds>]",
 } as const
@@ -211,6 +218,33 @@ Deletes one draft and prints its previous_title and previous_content. This canno
 If the request fails, the error holds both under recovery, since it may have taken effect.
 Published articles are refused: run articles unpublish first. Folders are always refused,
 because Crisp deletes them with everything inside.
+`,
+  "articles alternates": `GET /v1/website/{website_id}/helpdesk/tree/alternates/{locale}/articles/{path}
+Returns {path,locale,alternates}. alternates maps each linked locale to its article path.
+`,
+  "articles link": `PATCH /v1/website/{website_id}/helpdesk/tree/alternates/{locale}/articles/{path}
+Body: {"<to-locale>":"<path>"}
+Links two existing articles as versions of each other, with one request per article.
+--to is the other article's tree path, or its public URL.
+If either article is already linked to a different one, nothing is written.
+If the second request fails, run the same command again: it only adds what is missing.
+`,
+  "articles unlink": `PATCH /v1/website/{website_id}/helpdesk/tree/alternates/{locale}/articles/{path}
+Body: {"<to-locale>":null}
+Removes the link from both articles, which stay as they are. Also removes a link to an
+article that no longer exists.
+If the second request fails, run the same command again.
+`,
+  "redirections list": `GET /v1/website/{website_id}/helpdesk/redirections/{page}
+Lists every redirection as {redirection_id,path,target,created_at,updated_at}.
+Requires website:helpdesk:redirections read access.
+`,
+  "redirections create": `POST /v1/website/{website_id}/helpdesk/redirection {"path":"...","target":"..."}
+Both are public paths without the host, such as /en/article/old-name/, not tree paths.
+Requires website:helpdesk:redirections write access.
+`,
+  "redirections delete": `DELETE /v1/website/{website_id}/helpdesk/redirection/{redirection_id}
+Prints previous_path and previous_target, so the redirection can be created again.
 `,
   listen: `Streams message:send, message:received and session:set_state by default.
 --list-events lists the official event catalog, token tiers and scopes without connecting.

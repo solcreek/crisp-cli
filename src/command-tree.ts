@@ -33,6 +33,18 @@ function categoryOperation(name: keyof typeof import("./categories.js")): Comman
   }
 }
 
+function alternateOperation(
+  name: keyof typeof import("./alternates.js"),
+): CommandDefinition["run"] {
+  return async (io, argument) => (await import("./alternates.js"))[name](io, argument)
+}
+
+function redirectionOperation(
+  name: keyof typeof import("./redirections.js"),
+): CommandDefinition["run"] {
+  return async (io, argument) => (await import("./redirections.js"))[name](io, argument)
+}
+
 const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
   serve: {
     description: "Run a persistent REST worker",
@@ -203,6 +215,40 @@ const DEFINITIONS: Readonly<Record<CommandPath, CommandDefinition>> = {
     argument: "<path|url>",
     options: ["locale", "dry-run"],
     run: articleOperation("articlesDelete"),
+  },
+  "articles alternates": {
+    description: "List an article's versions in other locales",
+    argument: "<path|url>",
+    options: ["locale"],
+    run: alternateOperation("articlesAlternates"),
+  },
+  "articles link": {
+    description: "Link an article to its version in another locale",
+    argument: "<path|url>",
+    options: ["locale", "to-locale", "to", "dry-run"],
+    run: alternateOperation("articlesLink"),
+  },
+  "articles unlink": {
+    description: "Remove a link to another locale",
+    argument: "<path|url>",
+    options: ["locale", "to-locale", "dry-run"],
+    run: alternateOperation("articlesUnlink"),
+  },
+  "redirections list": {
+    description: "List help center redirections",
+    run: redirectionOperation("redirectionsList"),
+  },
+  "redirections create": {
+    description: "Redirect an old public path",
+    argument: "<path>",
+    options: ["to", "dry-run"],
+    run: redirectionOperation("redirectionsCreate"),
+  },
+  "redirections delete": {
+    description: "Delete a redirection",
+    argument: "<redirection_id>",
+    options: ["dry-run"],
+    run: redirectionOperation("redirectionsDelete"),
   },
   listen: {
     description: "Stream RTM events with automatic reconnection",

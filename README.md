@@ -102,6 +102,12 @@ crispctl articles create <path> --locale <code> --title "..." [--description "..
 crispctl articles update <path|url> --locale <code> [--title "..."] [--description "..."] [--content-file <path> --if-revision <revision>]
 crispctl articles publish|unpublish|delete <path|url> --locale <code>
 crispctl articles move <path|url> --locale <code> --to <path>
+crispctl articles alternates <path|url> --locale <code>
+crispctl articles link <path|url> --locale <code> --to-locale <code> --to <path|url>
+crispctl articles unlink <path|url> --locale <code> --to-locale <code>
+crispctl redirections list
+crispctl redirections create <path> --to <path>
+crispctl redirections delete <redirection_id>
 crispctl listen
 ```
 
@@ -137,6 +143,11 @@ crispctl listen
 | `articles publish`, `articles unpublish`   | `PATCH .../tree/metadata/...` `{"format":"articles","state":{"published":true}}` or `false`                               |
 | `articles move --to <path>`                | `PATCH .../tree/path/...` `{"action":"move","path":{"to":"<path>"}}`                                                      |
 | `articles delete`                          | `DELETE .../tree/path/...`                                                                                                |
+| `articles alternates`                      | `GET .../helpdesk/tree/alternates/{locale}/articles/{path}`                                                               |
+| `articles link`, `articles unlink`         | `PATCH .../tree/alternates/...` `{"<locale>":"<path>"}` or `{"<locale>":null}`                                            |
+| `redirections list`                        | `GET .../helpdesk/redirections/{page}`, all pages                                                                         |
+| `redirections create <path> --to <path>`   | `POST .../helpdesk/redirection` `{"path":"...","target":"..."}`                                                           |
+| `redirections delete <redirection_id>`     | `DELETE .../helpdesk/redirection/{redirection_id}`                                                                        |
 
 Requests send HTTP Basic auth (`identifier:key`) and `X-Crisp-Tier`. Stdout is the Crisp `data` payload.
 
@@ -251,11 +262,37 @@ Markdown to paste into an article. The type is read from the file's content.
 
 Plugin tokens need `bucket:url` write access.
 
+#### Translations
+
+```bash
+crispctl articles link orders/refunds.md --locale en --to-locale fr --to commandes/remboursements.md --json
+crispctl articles alternates orders/refunds.md --locale en --json
+# {"path":"orders/refunds.md","locale":"en","alternates":{"fr":"commandes/remboursements.md"}}
+```
+
+`articles link` marks two existing articles as versions of each other, and `articles unlink`
+removes that from both. Crisp stores a link on each article separately, so `link` sends one
+request per article; if the second fails, run the same command again. A link is never
+replaced: if either article is already linked to a different one, `link` fails and names it.
+Deleting an article also removes links to it, unless only the other article had the link.
+`unlink` removes such a leftover.
+
+#### Redirections
+
+```bash
+crispctl redirections create /en/article/old-name/ --to /en/article/new-name-1abc/ --json
+crispctl redirections list --json
+```
+
+Both arguments are public paths without the host, not tree paths. `redirections delete`
+prints the deleted path and target. In a test, a new redirection answered with HTTP 301
+within seconds, and a deleted one still redirected right after it was deleted.
+
 #### Limits
 
 Content is Markdown and is sent unchanged except for trailing newlines. Plugin tokens
-need the `website:helpdesk:articles` scope, and `website:helpdesk:locales` for
-`helpdesk locales`. `serve --stdio` does not support these commands yet.
+need the `website:helpdesk:articles` scope, `website:helpdesk:locales` for
+`helpdesk locales` and `website:helpdesk:redirections` for `redirections`. `serve --stdio` does not support these commands yet.
 
 ### Read-only mode
 
@@ -264,7 +301,7 @@ crispctl --read-only conversations list --json
 CRISPCTL_READ_ONLY=1 crispctl listen --json
 ```
 
-`--read-only` or `CRISPCTL_READ_ONLY=1` rejects every write operation before it runs, including `reply` (text and notes), `articles` and `categories` writes and `helpdesk upload` (all except with `--dry-run`), `resolve`, `reopen`, `assign`, `segments`, `read` (which marks messages read), and local `auth set`. The HTTP request layer also rejects all methods except GET and HEAD, so bypassing command dispatch cannot send a write through a read-only client. Existing commands retain their normal behavior when read-only mode is absent.
+`--read-only` or `CRISPCTL_READ_ONLY=1` rejects every write operation before it runs, including `reply` (text and notes), `articles`, `categories` and `redirections` writes and `helpdesk upload` (all except with `--dry-run`), `resolve`, `reopen`, `assign`, `segments`, `read` (which marks messages read), and local `auth set`. The HTTP request layer also rejects all methods except GET and HEAD, so bypassing command dispatch cannot send a write through a read-only client. Existing commands retain their normal behavior when read-only mode is absent.
 
 ### `listen`
 

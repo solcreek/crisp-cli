@@ -14,7 +14,7 @@ export type ClientCredentials = {
   websiteId: string
 }
 
-export type ArticlePart = "path" | "content" | "metadata" | "page"
+export type ArticlePart = "path" | "content" | "metadata" | "page" | "alternates"
 export type ApiRequest = {
   method: "POST" | "PUT" | "PATCH" | "DELETE"
   path: string
@@ -166,6 +166,19 @@ export class CrispClient {
     body?: object,
   ): ApiRequest {
     return { method, path: this.articlePath(part, locale, path), body }
+  }
+
+  listRedirections(): Promise<unknown[]> {
+    return this.listAll(this.site("/helpdesk/redirections"))
+  }
+
+  getRedirection(id: string): Promise<unknown> {
+    return this.request("GET", this.site(`/helpdesk/redirection/${segment(id)}`))
+  }
+
+  redirectionRequest(method: "POST" | "DELETE", id?: string, body?: object): ApiRequest {
+    const suffix = id === undefined ? "" : `/${segment(id)}`
+    return { method, path: this.site(`/helpdesk/redirection${suffix}`), body }
   }
 
   submit(request: ApiRequest, signal?: AbortSignal): Promise<unknown> {

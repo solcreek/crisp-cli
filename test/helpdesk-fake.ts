@@ -21,11 +21,17 @@ type Folder = {
   image: string | null
   updated_at: number | null
 }
+type Redirection = { path: string; target: string; created_at?: number; updated_at?: number }
 export type HelpdeskSeed = {
   locale?: string
   // Folder titles by path.
   folders?: Record<string, string>
   articles?: Record<string, Partial<Article>>
+  // The same help center in other locales.
+  translations?: (HelpdeskSeed & { locale: string })[]
+  // Links by "locale/path", each stored on one article only.
+  links?: Record<string, Record<string, string>>
+  redirections?: Record<string, Redirection>
   pageSize?: number
 }
 
@@ -39,7 +45,17 @@ export function publicUrl(locale: string, path: string): string {
   return `${PUBLIC}/${locale}/article/${path.split("/").at(-1)!.replace(/\.md$/, "")}-1abc/`
 }
 
-export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
+type Fake = {
+  locale: string
+  articles: Map<string, Article>
+  folders: Map<string, Folder>
+  links: Map<string, Record<string, string>>
+  redirections: Map<string, Redirection>
+  handle: (method: string, url: string, body?: unknown) => MockResponse
+  respond: (call: Captured) => MockResponse
+}
+
+export function fakeHelpdesk(seed: HelpdeskSeed = {}): Fake {
   const locale = seed.locale ?? "en"
   const pageSize = seed.pageSize ?? 100
   const folders = new Map<string, Folder>()
@@ -48,6 +64,10 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
   const articles = new Map<string, Article>()
   for (const [path, article] of Object.entries(seed.articles ?? {}))
     articles.set(path, { ...blank(locale, path), title: path, ...article })
+
+  const others = new Map((seed.translations ?? []).map((one) => [one.locale, fakeHelpdesk(one)]))
+  const links = new Map(Object.entries(seed.links ?? {}))
+  const redirections = new Map(Object.entries(seed.redirections ?? {}))
 
   const isPublic = ({ state }: Article) => state.published === true && !state.hidden
   const slugOf = (path: string) => path.split("/").at(-1)!
@@ -118,8 +138,18 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
     const [area = "", kind = "", ...rest] = route.split("/").map(decodeURIComponent)
     if (area === "locales")
       return paged([{ locale_id: "locale-1", locale, url: `${PUBLIC}/${locale}/` }], Number(kind))
-    if (rest[0] !== locale || rest[1] !== "articles") return fail(404, "locale_not_found")
+    if (area === "redirections")
+      return paged(
+        [...redirections].map(([redirection_id, entry]) => ({ redirection_id, ...entry })),
+        Number(kind),
+      )
+    if (area === "redirection") return handleRedirection(method, kind, body)
     const path = rest.slice(2).join("/")
+    if (kind === "alternates") return handleAlternates(method, rest[0]!, path, body)
+    if (kind === "path" && method === "DELETE") dropLinks(rest[0]!, path)
+    const other = others.get(rest[0] ?? "")
+    if (other) return other.handle(method, url, body)
+    if (rest[0] !== locale || rest[1] !== "articles") return fail(404, "locale_not_found")
     if (kind === "list" && area === "tree")
       return paged(
         list(searchParams.get("sub_path") ?? "", searchParams.get("search_title") ?? undefined),
@@ -190,6 +220,53 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
     return ok(200, "updated", {})
   }
 
+  // Unlike the API reference says, a link only changes the article in the request, and
+  // deleting an article only clears the links back from articles that it links to itself.
+  function dropLinks(from: string, path: string): void {
+    for (const [to, target] of Object.entries(links.get(`${from}/${path}`) ?? {})) {
+      const { [from]: _back, ...kept } = links.get(`${to}/${target}`) ?? {}
+      links.set(`${to}/${target}`, kept)
+    }
+    links.delete(`${from}/${path}`)
+  }
+  function handleAlternates(
+    method: string,
+    from: string,
+    path: string,
+    body: unknown,
+  ): MockResponse {
+    const known = (code: string) => (code === locale ? articles : others.get(code)?.articles)
+    if (!known(from)) return fail(404, "locale_not_found")
+    if (!known(from)!.has(path)) return fail(404, "tree_path_not_found")
+    const entry = { ...links.get(`${from}/${path}`) }
+    if (method === "GET") return ok(200, "listed", entry)
+    for (const [to, target] of Object.entries(body as Record<string, string | null>)) {
+      if (target === null) delete entry[to]
+      // Source: API reference.
+      else if (!known(to)?.has(target)) return fail(404, "tree_path_not_found")
+      else entry[to] = target
+    }
+    links.set(`${from}/${path}`, entry)
+    return ok(200, "updated", {})
+  }
+
+  function handleRedirection(method: string, id: string, body: unknown): MockResponse {
+    if (method === "POST") {
+      const { path, target } = body as Redirection
+      if ([...redirections.values()].some((entry) => entry.path === path))
+        return fail(409, "redirection_exists")
+      const redirection_id = `redirection_${redirections.size + 1}`
+      const now = Date.now()
+      redirections.set(redirection_id, { path, target, created_at: now, updated_at: now })
+      return ok(201, "added", { redirection_id })
+    }
+    const entry = redirections.get(id)
+    if (!entry) return fail(404, "redirection_not_found")
+    if (method === "GET") return ok(200, "resolved", { redirection_id: id, ...entry })
+    redirections.delete(id)
+    return ok(200, "deleted", {})
+  }
+
   function handleFolder(
     method: string,
     kind: string,
@@ -242,8 +319,11 @@ export function fakeHelpdesk(seed: HelpdeskSeed = {}) {
   }
 
   return {
+    locale,
     articles,
     folders,
+    links,
+    redirections,
     handle,
     respond: (call: Captured) => handle(call.method, call.path, call.body ?? undefined),
   }

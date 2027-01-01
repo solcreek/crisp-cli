@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto"
 import { requireArg } from "./args.js"
-import { assertSegment, type ApiRequest, type CrispClient } from "./client.js"
+import type { ApiRequest, CrispClient } from "./client.js"
 import type { IO } from "./context.js"
 import { CrispApiError, UsageError } from "./errors.js"
 import { usage } from "./help.js"
 import {
+  articlePath,
   assertFolderExists,
   collect,
+  locate,
   ROOT,
   statusOf,
   submitAll,
@@ -187,41 +189,6 @@ async function contentFlag(io: IO): Promise<string | undefined> {
   const content = await readTextFile(io, io.flags.contentFile, "--content-file")
   if (!content.trim()) throw new UsageError("--content-file is empty, which Crisp rejects")
   return content
-}
-
-type Location = { locale: string; path: string }
-
-async function locate(
-  io: IO,
-  client: CrispClient,
-  raw: string | undefined,
-  usageLine: string,
-): Promise<Location> {
-  const reference = requireArg(raw, usageLine)
-  const locale = requireArg(io.flags.locale, usageLine)
-  if (!/^https?:/i.test(reference)) return { locale, path: articlePath(reference) }
-  const wanted = pageKey(reference)
-  if (wanted === undefined) throw new UsageError("article URL is not valid")
-  for (const value of await client.listPublicArticles(locale)) {
-    const page = value as { url?: unknown; tree_path?: unknown } | null
-    if (typeof page?.url !== "string" || typeof page.tree_path !== "string") continue
-    if (pageKey(page.url) === wanted) return { locale, path: page.tree_path }
-  }
-  throw new CrispApiError(404, "not_found", `no public article in ${locale} has this URL`)
-}
-
-function pageKey(url: string): string | undefined {
-  if (!URL.canParse(url)) return undefined
-  const { host, pathname } = new URL(url)
-  return host + pathname.replace(/\/$/, "")
-}
-
-function articlePath(path: string): string {
-  if (!path.endsWith(".md"))
-    throw new UsageError("article path must end in .md, as shown by articles list")
-  // A move destination travels in the body, so building the URL does not check it.
-  path.split("/").forEach(assertSegment)
-  return path
 }
 
 type Metadata = {
