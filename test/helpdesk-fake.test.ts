@@ -15,7 +15,7 @@ const load = (name: string) =>
 const undated = (value: unknown): unknown =>
   JSON.parse(
     JSON.stringify(value, (key, entry) =>
-      key === "updated_at" && typeof entry === "number" ? "timestamp" : entry,
+      /^(created|updated)_at$/.test(key) && typeof entry === "number" ? "timestamp" : entry,
     ),
   )
 
@@ -23,10 +23,15 @@ for (const [name, count] of [
   ["helpdesk-exchanges.json", 40],
   ["helpdesk-publish-exchanges.json", 33],
   ["helpdesk-category-exchanges.json", 45],
+  ["helpdesk-link-exchanges.json", 53],
+  ["helpdesk-two-way-link-exchanges.json", 53],
 ] as const) {
   test(`the fake helpdesk answers every recorded exchange in ${name} identically`, () => {
     const exchanges = load(name)
-    const helpdesk = fakeHelpdesk({ locale: "ja" })
+    const helpdesk = fakeHelpdesk({
+      locale: "ja",
+      translations: [{ locale: "zh" }, { locale: "zh-hk" }],
+    })
     assert.equal(exchanges.length, count)
     for (const { label, request, response } of exchanges) {
       const actual = helpdesk.handle(request.method, request.path, request.body)

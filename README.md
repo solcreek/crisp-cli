@@ -270,9 +270,12 @@ crispctl articles alternates orders/refunds.md --locale en --json
 # {"path":"orders/refunds.md","locale":"en","alternates":{"fr":"commandes/remboursements.md"}}
 ```
 
-`articles link` marks two existing articles as versions of each other. Crisp keeps the link
-in both directions, and `articles unlink` removes both. A link is never replaced: if either
-article is already linked to a different one, `link` fails and names it.
+`articles link` marks two existing articles as versions of each other, and `articles unlink`
+removes that from both. Crisp stores a link on each article separately, so `link` sends one
+request per article; if the second fails, run the same command again. A link is never
+replaced: if either article is already linked to a different one, `link` fails and names it.
+Deleting an article also removes links to it, unless only the other article had the link.
+`unlink` removes such a leftover.
 
 #### Redirections
 
@@ -282,7 +285,8 @@ crispctl redirections list --json
 ```
 
 Both arguments are public paths without the host, not tree paths. `redirections delete`
-prints the deleted path and target.
+prints the deleted path and target. In a test, a new redirection answered with HTTP 301
+within seconds, and a deleted one still redirected right after it was deleted.
 
 #### Limits
 

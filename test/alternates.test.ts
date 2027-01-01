@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { helpdeskRun } from "./articles-support.js"
+import { helpdeskRun, SEED } from "./articles-support.js"
 import { publicUrl } from "./helpdesk-fake.js"
 import { okEnvelope } from "./support.js"
 
@@ -42,7 +42,10 @@ test("articles link connects two articles in both directions", async () => {
   })
   assert.deepEqual(
     result.writes.map(({ method, body }) => [method, body]),
-    [["PATCH", { ja: "henkin.md" }]],
+    [
+      ["PATCH", { ja: "henkin.md" }],
+      ["PATCH", { en: REFUNDS }],
+    ],
   )
   assert.deepEqual(result.helpdesk.links.get(`en/${REFUNDS}`), { ja: "henkin.md" })
   assert.deepEqual(result.helpdesk.links.get("ja/henkin.md"), { en: REFUNDS })
@@ -82,6 +85,7 @@ test("articles link never replaces an existing link on either side", async () =>
     "yokoso.md",
   ])
   assert.equal(same.code, 0, JSON.stringify(same.err))
+  assert.equal(same.writes.length, 0)
 })
 
 test("articles link names the article that is missing", async () => {
@@ -113,12 +117,83 @@ test("articles unlink removes the link from both sides and prints it", async () 
     path: "welcome.md",
     unlinked: { locale: "ja", path: "yokoso.md" },
   })
-  assert.deepEqual(result.writes[0]!.body, { ja: null })
+  assert.deepEqual(
+    result.writes.map(({ body }) => body),
+    [{ en: null }, { ja: null }],
+  )
   assert.deepEqual(result.helpdesk.links.get("en/welcome.md"), {})
   assert.deepEqual(result.helpdesk.links.get("ja/yokoso.md"), {})
 
   const none = await helpdeskRun(["articles", "unlink", REFUNDS, ...EN, ...JA])
   assert.deepEqual([none.code, none.err.error, none.writes.length], [1, "not_linked", 0])
+})
+
+test("a link that failed halfway is completed by the same command", async () => {
+  const failed = await helpdeskRun([...LINK, "--to", "henkin.md"], {
+    intercept: ({ method, path }) =>
+      method === "PATCH" && path.includes("/alternates/ja/")
+        ? { status: 500, json: { error: true, reason: "server_error", data: {} } }
+        : undefined,
+  })
+  assert.equal(failed.code, 1)
+  assert.match(failed.err.message, /link en/)
+  const links = Object.fromEntries(failed.helpdesk.links)
+  assert.deepEqual(links[`en/${REFUNDS}`], { ja: "henkin.md" })
+  assert.equal(links["ja/henkin.md"], undefined)
+
+  const retried = await helpdeskRun([...LINK, "--to", "henkin.md"], { seed: { ...SEED, links } })
+  assert.equal(retried.code, 0, JSON.stringify(retried.err))
+  assert.deepEqual(
+    retried.writes.map(({ body }) => body),
+    [{ en: REFUNDS }],
+  )
+})
+
+test("an unlink that failed halfway is completed by the same command", async () => {
+  const unlink = ["articles", "unlink", "welcome.md", ...EN, ...JA]
+  const failed = await helpdeskRun(unlink, {
+    intercept: ({ method, path }) =>
+      method === "PATCH" && path.includes("/alternates/en/")
+        ? { status: 500, json: { error: true, reason: "server_error", data: {} } }
+        : undefined,
+  })
+  assert.equal(failed.code, 1)
+  const links = Object.fromEntries(failed.helpdesk.links)
+  assert.deepEqual(links["ja/yokoso.md"], {})
+
+  const retried = await helpdeskRun(unlink, { seed: { ...SEED, links } })
+  assert.equal(retried.code, 0, JSON.stringify(retried.err))
+  assert.deepEqual(
+    retried.writes.map(({ body }) => body),
+    [{ ja: null }],
+  )
+})
+
+test("articles unlink leaves the other article's link to a third one alone", async () => {
+  const links = { "en/welcome.md": { ja: "yokoso.md" }, "ja/yokoso.md": { en: REFUNDS } }
+  const result = await helpdeskRun(["articles", "unlink", "welcome.md", ...EN, ...JA], {
+    seed: { ...SEED, links },
+  })
+  assert.equal(result.code, 0, JSON.stringify(result.err))
+  assert.deepEqual(result.helpdesk.links.get("ja/yokoso.md"), { en: REFUNDS })
+})
+
+test("articles unlink removes a link to a deleted article", async () => {
+  const links = { "en/welcome.md": { ja: "deleted.md" } }
+  const argv = ["articles", "unlink", "welcome.md", ...EN, ...JA]
+  const result = await helpdeskRun(argv, { seed: { ...SEED, links } })
+  assert.equal(result.code, 0, JSON.stringify(result.err))
+  assert.deepEqual(result.out.unlinked, { locale: "ja", path: "deleted.md" })
+  assert.equal(result.writes.length, 1)
+
+  // Any other failure could hide a link back, so nothing is written.
+  const unreadable = await helpdeskRun(argv, {
+    intercept: ({ path }) =>
+      path.includes("/alternates/ja/")
+        ? { status: 500, json: { error: true, reason: "server_error", data: {} } }
+        : undefined,
+  })
+  assert.deepEqual([unreadable.code, unreadable.err.status, unreadable.writes.length], [1, 500, 0])
 })
 
 test("link flags are validated before any request", async () => {

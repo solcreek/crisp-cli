@@ -224,13 +224,16 @@ Returns {path,locale,alternates}. alternates maps each linked locale to its arti
 `,
   "articles link": `PATCH /v1/website/{website_id}/helpdesk/tree/alternates/{locale}/articles/{path}
 Body: {"<to-locale>":"<path>"}
-Links two existing articles as versions of each other. Crisp keeps the link in both directions.
+Links two existing articles as versions of each other, with one request per article.
 --to is the other article's tree path, or its public URL.
 If either article is already linked to a different one, nothing is written.
+If the second request fails, run the same command again: it only adds what is missing.
 `,
   "articles unlink": `PATCH /v1/website/{website_id}/helpdesk/tree/alternates/{locale}/articles/{path}
 Body: {"<to-locale>":null}
-Removes the link in both directions. Both articles stay as they are.
+Removes the link from both articles, which stay as they are. Also removes a link to an
+article that no longer exists.
+If the second request fails, run the same command again.
 `,
   "redirections list": `GET /v1/website/{website_id}/helpdesk/redirections/{page}
 Lists every redirection as {redirection_id,path,target,created_at,updated_at}.

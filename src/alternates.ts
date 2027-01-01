@@ -3,11 +3,12 @@ import type { CrispClient } from "./client.js"
 import type { IO } from "./context.js"
 import { CrispApiError, UsageError } from "./errors.js"
 import { usage } from "./help.js"
-import { locate, resolveReference, submitAll, type Location } from "./helpdesk-tree.js"
+import { locate, resolveReference, submitAll, type Location, type Step } from "./helpdesk-tree.js"
 import { assertWritable, clientFrom } from "./invocation.js"
 import { writeOut } from "./output.js"
 
-// Article paths by locale. Crisp keeps each link in both directions.
+// Article paths by locale. Crisp's reference says links are kept in both directions, but
+// on 2026-12-31 only the article in the request changed, so both sides are written here.
 type Alternates = Record<string, string>
 
 export async function articlesAlternates(io: IO, reference?: string): Promise<number> {
@@ -32,9 +33,10 @@ export async function articlesLink(io: IO, reference?: string): Promise<number> 
   // A new link would silently replace the current one on either side.
   assertFree(source, fromSource, target)
   assertFree(target, fromTarget, source)
-  const body = { [toLocale]: target.path }
-  const request = client.articleRequest("PATCH", "alternates", source.locale, source.path, body)
-  return submitAll(io, client, [["link", request]], { ...source, linked: target })
+  const steps: Step[] = []
+  if (fromSource[target.locale] === undefined) steps.push(linkStep(client, source, target))
+  if (fromTarget[source.locale] === undefined) steps.push(linkStep(client, target, source))
+  return submitAll(io, client, steps, { ...source, linked: target })
 }
 
 export async function articlesUnlink(io: IO, reference?: string): Promise<number> {
@@ -45,10 +47,34 @@ export async function articlesUnlink(io: IO, reference?: string): Promise<number
   const path = (await readAlternates(client, source))[toLocale]
   if (path === undefined)
     throw new CrispApiError(404, "not_linked", `${source.path} has no link to ${toLocale}`)
+  const target = { locale: toLocale, path }
+  const steps: Step[] = []
+  // The link back goes first: if the second request fails, the same command still finds
+  // the remaining link and can finish.
+  if ((await readBackLinks(client, target))[source.locale] === source.path)
+    steps.push(unlinkStep(client, target, source.locale))
+  steps.push(unlinkStep(client, source, toLocale))
+  return submitAll(io, client, steps, { ...source, unlinked: target })
+}
+
+function linkStep(client: CrispClient, { locale, path }: Location, to: Location): Step {
+  const body = { [to.locale]: to.path }
+  return [`link ${locale}`, client.articleRequest("PATCH", "alternates", locale, path, body)]
+}
+
+function unlinkStep(client: CrispClient, { locale, path }: Location, toLocale: string): Step {
   const body = { [toLocale]: null }
-  const request = client.articleRequest("PATCH", "alternates", source.locale, source.path, body)
-  const result = { ...source, unlinked: { locale: toLocale, path } }
-  return submitAll(io, client, [["unlink", request]], result)
+  return [`unlink ${locale}`, client.articleRequest("PATCH", "alternates", locale, path, body)]
+}
+
+// A one-sided link outlives the article it points to, and must stay removable.
+async function readBackLinks(client: CrispClient, target: Location): Promise<Alternates> {
+  try {
+    return await readAlternates(client, target)
+  } catch (error) {
+    if (error instanceof CrispApiError && error.status === 404) return {}
+    throw error
+  }
 }
 
 function otherLocale(io: IO, usageLine: string): string {

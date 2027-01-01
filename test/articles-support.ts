@@ -26,14 +26,16 @@ export const SEED: HelpdeskSeed = {
     },
     "orders/delivery/shipping.md": { title: "Shipping", content: "Draft body", updated_at: 1000 },
   },
-  translations: {
-    locale: "ja",
-    articles: {
-      "yokoso.md": { title: "Yokoso", state: { published: true } },
-      "henkin.md": { title: "Henkin", state: { published: true } },
+  translations: [
+    {
+      locale: "ja",
+      articles: {
+        "yokoso.md": { title: "Yokoso", state: { published: true } },
+        "henkin.md": { title: "Henkin", state: { published: true } },
+      },
     },
-  },
-  links: { "welcome.md": "yokoso.md" },
+  ],
+  links: { "en/welcome.md": { ja: "yokoso.md" }, "ja/yokoso.md": { en: "welcome.md" } },
   redirections: { redirection_1: { path: "/en/article/old/", target: "/en/article/new-1abc/" } },
 }
 

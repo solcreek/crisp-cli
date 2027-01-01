@@ -1,0 +1,927 @@
+[
+  {
+    "label": "baseline ja",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/list/ja/articles/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": []
+      }
+    }
+  },
+  {
+    "label": "baseline zh",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/list/zh/articles/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": []
+      }
+    }
+  },
+  {
+    "label": "baseline zh-hk",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/list/zh-hk/articles/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": []
+      }
+    }
+  },
+  {
+    "label": "baseline redirections",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/redirections/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": []
+      }
+    }
+  },
+  {
+    "label": "create ja",
+    "request": {
+      "method": "POST",
+      "path": "/v1/website/{website_id}/helpdesk/tree/path/ja/articles/crispctl-test-ja.md",
+      "body": {}
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "error": false,
+        "reason": "created",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "create ja",
+    "request": {
+      "method": "PATCH",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/ja/articles/crispctl-test-ja.md",
+      "body": {
+        "format": "articles",
+        "title": "crispctl synthetic ja"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "updated",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "create zh",
+    "request": {
+      "method": "POST",
+      "path": "/v1/website/{website_id}/helpdesk/tree/path/zh/articles/crispctl-test-zh.md",
+      "body": {}
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "error": false,
+        "reason": "created",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "create zh",
+    "request": {
+      "method": "PATCH",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/zh/articles/crispctl-test-zh.md",
+      "body": {
+        "format": "articles",
+        "title": "crispctl synthetic zh"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "updated",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "create zh-hk",
+    "request": {
+      "method": "POST",
+      "path": "/v1/website/{website_id}/helpdesk/tree/path/zh-hk/articles/crispctl-test-hk.md",
+      "body": {}
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "error": false,
+        "reason": "created",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "create zh-hk",
+    "request": {
+      "method": "PATCH",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/zh-hk/articles/crispctl-test-hk.md",
+      "body": {
+        "format": "articles",
+        "title": "crispctl synthetic zh-hk"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "updated",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "link ja zh",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/ja/articles/crispctl-test-ja.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "link ja zh",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/zh/articles/crispctl-test-zh.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "link ja zh",
+    "request": {
+      "method": "PATCH",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/ja/articles/crispctl-test-ja.md",
+      "body": {
+        "zh": "crispctl-test-zh.md"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "updated",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "after first link ja",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/ja/articles/crispctl-test-ja.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {
+          "zh": "crispctl-test-zh.md"
+        }
+      }
+    }
+  },
+  {
+    "label": "after first link zh",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/zh/articles/crispctl-test-zh.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "after first link zh-hk",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/zh-hk/articles/crispctl-test-hk.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "link ja zh-hk",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/ja/articles/crispctl-test-ja.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {
+          "zh": "crispctl-test-zh.md"
+        }
+      }
+    }
+  },
+  {
+    "label": "link ja zh-hk",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/zh-hk/articles/crispctl-test-hk.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "link ja zh-hk",
+    "request": {
+      "method": "PATCH",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/ja/articles/crispctl-test-ja.md",
+      "body": {
+        "zh-hk": "crispctl-test-hk.md"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "updated",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "after second link ja",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/ja/articles/crispctl-test-ja.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {
+          "zh": "crispctl-test-zh.md",
+          "zh-hk": "crispctl-test-hk.md"
+        }
+      }
+    }
+  },
+  {
+    "label": "after second link zh",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/zh/articles/crispctl-test-zh.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "after second link zh-hk",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/zh-hk/articles/crispctl-test-hk.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "link ja zh again",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/ja/articles/crispctl-test-ja.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {
+          "zh": "crispctl-test-zh.md",
+          "zh-hk": "crispctl-test-hk.md"
+        }
+      }
+    }
+  },
+  {
+    "label": "link ja zh again",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/zh/articles/crispctl-test-zh.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "link ja zh again",
+    "request": {
+      "method": "PATCH",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/ja/articles/crispctl-test-ja.md",
+      "body": {
+        "zh": "crispctl-test-zh.md"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "updated",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "unlink zh from ja",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/zh/articles/crispctl-test-zh.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "after unlink ja",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/ja/articles/crispctl-test-ja.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {
+          "zh": "crispctl-test-zh.md",
+          "zh-hk": "crispctl-test-hk.md"
+        }
+      }
+    }
+  },
+  {
+    "label": "after unlink zh",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/zh/articles/crispctl-test-zh.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "after unlink zh-hk",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/zh-hk/articles/crispctl-test-hk.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "unlink again",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/zh/articles/crispctl-test-zh.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "delete zh-hk while linked",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/content/zh-hk/articles/crispctl-test-hk.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "content": ""
+        }
+      }
+    }
+  },
+  {
+    "label": "delete zh-hk while linked",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/zh-hk/articles/crispctl-test-hk.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "format": "articles",
+          "title": "crispctl synthetic zh-hk",
+          "description": null,
+          "image": null,
+          "state": {
+            "published": false,
+            "hidden": false,
+            "featured": false
+          },
+          "author": {
+            "user_id": null
+          },
+          "updated_at": 1798761547000
+        }
+      }
+    }
+  },
+  {
+    "label": "delete zh-hk while linked",
+    "request": {
+      "method": "DELETE",
+      "path": "/v1/website/{website_id}/helpdesk/tree/path/zh-hk/articles/crispctl-test-hk.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "deleted",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "ja after target deleted",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/alternates/ja/articles/crispctl-test-ja.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": {
+          "zh": "crispctl-test-zh.md",
+          "zh-hk": "crispctl-test-hk.md"
+        }
+      }
+    }
+  },
+  {
+    "label": "create redirection",
+    "request": {
+      "method": "POST",
+      "path": "/v1/website/{website_id}/helpdesk/redirection",
+      "body": {
+        "path": "/ja/article/crispctl-test/",
+        "target": "/ja/"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "error": false,
+        "reason": "added",
+        "data": {
+          "redirection_id": "redirection_1"
+        }
+      }
+    }
+  },
+  {
+    "label": "list redirections",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/redirections/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": [
+          {
+            "redirection_id": "redirection_1",
+            "path": "/ja/article/crispctl-test/",
+            "target": "/ja/",
+            "created_at": 1798761553000,
+            "updated_at": 1798761553000
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "create redirection again",
+    "request": {
+      "method": "POST",
+      "path": "/v1/website/{website_id}/helpdesk/redirection",
+      "body": {
+        "path": "/ja/article/crispctl-test/",
+        "target": "/ja/"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": true,
+        "reason": "redirection_exists",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "delete redirection",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/redirection/redirection_1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "redirection_id": "redirection_1",
+          "path": "/ja/article/crispctl-test/",
+          "target": "/ja/",
+          "created_at": 1798761553000,
+          "updated_at": 1798761553000
+        }
+      }
+    }
+  },
+  {
+    "label": "delete redirection",
+    "request": {
+      "method": "DELETE",
+      "path": "/v1/website/{website_id}/helpdesk/redirection/redirection_1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "deleted",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "cleanup ja",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/list/ja/articles/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": [
+          {
+            "type": "file",
+            "slug": "crispctl-test-ja.md",
+            "ordered": false,
+            "title": "crispctl synthetic ja",
+            "state": {},
+            "updated_at": 1798761546000
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "cleanup delete ja",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/content/ja/articles/crispctl-test-ja.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "content": ""
+        }
+      }
+    }
+  },
+  {
+    "label": "cleanup delete ja",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/ja/articles/crispctl-test-ja.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "format": "articles",
+          "title": "crispctl synthetic ja",
+          "description": null,
+          "image": null,
+          "state": {
+            "published": false,
+            "hidden": false,
+            "featured": false
+          },
+          "author": {
+            "user_id": null
+          },
+          "updated_at": 1798761546000
+        }
+      }
+    }
+  },
+  {
+    "label": "cleanup delete ja",
+    "request": {
+      "method": "DELETE",
+      "path": "/v1/website/{website_id}/helpdesk/tree/path/ja/articles/crispctl-test-ja.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "deleted",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "cleanup zh",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/list/zh/articles/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": [
+          {
+            "type": "file",
+            "slug": "crispctl-test-zh.md",
+            "ordered": false,
+            "title": "crispctl synthetic zh",
+            "state": {},
+            "updated_at": 1798761547000
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "cleanup delete zh",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/content/zh/articles/crispctl-test-zh.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "content": ""
+        }
+      }
+    }
+  },
+  {
+    "label": "cleanup delete zh",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/metadata/zh/articles/crispctl-test-zh.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "resolved",
+        "data": {
+          "format": "articles",
+          "title": "crispctl synthetic zh",
+          "description": null,
+          "image": null,
+          "state": {
+            "published": false,
+            "hidden": false,
+            "featured": false
+          },
+          "author": {
+            "user_id": null
+          },
+          "updated_at": 1798761547000
+        }
+      }
+    }
+  },
+  {
+    "label": "cleanup delete zh",
+    "request": {
+      "method": "DELETE",
+      "path": "/v1/website/{website_id}/helpdesk/tree/path/zh/articles/crispctl-test-zh.md"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "deleted",
+        "data": {}
+      }
+    }
+  },
+  {
+    "label": "cleanup zh-hk",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/list/zh-hk/articles/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": []
+      }
+    }
+  },
+  {
+    "label": "cleanup redirections",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/redirections/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": []
+      }
+    }
+  },
+  {
+    "label": "final ja",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/list/ja/articles/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": []
+      }
+    }
+  },
+  {
+    "label": "final zh",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/list/zh/articles/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": []
+      }
+    }
+  },
+  {
+    "label": "final zh-hk",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/tree/list/zh-hk/articles/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": []
+      }
+    }
+  },
+  {
+    "label": "final redirections",
+    "request": {
+      "method": "GET",
+      "path": "/v1/website/{website_id}/helpdesk/redirections/1"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "error": false,
+        "reason": "listed",
+        "data": []
+      }
+    }
+  }
+]
