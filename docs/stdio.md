@@ -94,7 +94,7 @@ The worker first writes one JSON `ready` frame followed by a newline:
 {
   "protocol": 1,
   "type": "ready",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "capabilities": {
     "commands": ["conversations list", "conversations get", "messages list"],
     "cancellation": true,
